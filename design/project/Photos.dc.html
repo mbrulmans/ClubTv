@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Photos</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick{animation:tick 40s linear infinite}
+@media (prefers-reduced-motion: reduce){.tick{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; position: relative; overflow: hidden; background: #1A1414; color: #FFFFFF; font-family: Manrope, sans-serif">
+  <div data-picture-slot style="position: absolute; inset: 0; background: #3A2A2C; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 600; color: #CDBDBE">Event photo (from the shared albums, shuffled, 8 s each)</div>
+  <div aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 140px; background: linear-gradient(rgba(26,20,20,0.55), rgba(26,20,20,0))"></div>
+  <div style="position: absolute; top: 20px; left: 24px; padding: 8px 12px; background: #FFFFFF; border-radius: 12px; display: flex">
+    <img src="/_blob/26c2f9186613dbb8c00bcbd39799f59c" alt="Hockey Namur" style="height: 64px; width: auto">
+  </div>
+  <div style="position: absolute; top: 20px; right: 24px; background: #FFFFFF; border-radius: 12px; overflow: hidden; display: flex">
+    <img src="/_blob/90fc0259f8a06d6456ef2a8462478ed6" alt="La Niche" style="width: 150px; height: 80px; object-fit: cover">
+  </div>
+  <div style="position: absolute; left: 24px; bottom: 68px; display: flex; align-items: center; gap: 12px; padding: 8px 16px; border-radius: 10px; background: rgba(26,20,20,0.72)">
+    <span style="font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #F2C5CB">Photos</span>
+    <span style="font-size: 18px; font-weight: 700">Tournoi de Noël 2026</span>
+    <span style="font-size: 15px; font-weight: 600; color: #CDBDBE">12 / 87</span>
+  </div>
+  <footer style="position: absolute; left: 0; right: 0; bottom: 0; height: 48px; display: flex; align-items: center; background: #7C0215; overflow: hidden">
+    <div style="flex: none; height: 100%; display: flex; align-items: center; padding: 0 20px; background: #1A1414; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px">Prochain match</div>
+    <div style="flex: 1; overflow: hidden">
+      <div class="tick" style="display: flex; width: max-content; font-size: 18px; font-weight: 600; white-space: nowrap">
+        <span style="padding-right: 64px">Messieurs 1 · samedi 16:00 · Hockey Namur – Adversaire D · Terrain 1</span>
+        <span style="padding-right: 64px">Dames 1 · samedi 14:00 · Hockey Namur – Adversaire C · Terrain 1</span>
+        <span style="padding-right: 64px">Messieurs 1 · samedi 16:00 · Hockey Namur – Adversaire D · Terrain 1</span>
+        <span style="padding-right: 64px">Dames 1 · samedi 14:00 · Hockey Namur – Adversaire C · Terrain 1</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

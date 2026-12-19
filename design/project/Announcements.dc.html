@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Annonces</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick{animation:tick 40s linear infinite}
+@media (prefers-reduced-motion: reduce){.tick{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F3F3; color: #1A1414; font-family: Manrope, sans-serif; overflow: hidden">
+  <header style="height: 96px; flex: none; display: flex; align-items: center; gap: 24px; padding: 0 32px; background: #FFFFFF; border-bottom: 4px solid #7C0215">
+    <img src="/_blob/26c2f9186613dbb8c00bcbd39799f59c" alt="Hockey Namur" style="height: 72px; width: auto">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; color: #7C0215">Annonces</h1>
+      <div style="font-size: 15px; font-weight: 600; color: #5E5353">La vie du club · à ne pas manquer</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="font-size: 13px; font-weight: 600; color: #5E5353; text-align: right; line-height: 1.3">Merci à nos<br>partenaires</div>
+      <img src="/_blob/f0bd2eddde2b347f42d8e7bf0a2ce2e7" alt="Optic &amp; Vous" style="width: 150px; height: 84px; object-fit: cover">
+    </div>
+  </header>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 28px 32px; display: flex; flex-direction: column; gap: 16px">
+    <sc-for list="{{items}}" as="a" hint-placeholder-count="4">
+      <article style="display: flex; align-items: stretch; gap: 24px; min-height: 96px; background: #FFFFFF; border-radius: 12px; overflow: hidden">
+        <div style="flex: none; width: 168px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; background: #7C0215; color: #FFFFFF; padding: 10px 0">
+          <span style="font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; opacity: 0.85">{{a.top}}</span>
+          <span style="font-size: 34px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums">{{a.big}}</span>
+          <span style="font-size: 14px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px">{{a.bottom}}</span>
+        </div>
+        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 24px 14px 0">
+          <h2 style="margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -0.3px">{{a.title}}</h2>
+          <sc-if value="{{a.desc}}" hint-placeholder-val="{{true}}">
+            <p style="margin: 0; font-size: 19px; font-weight: 500; line-height: 1.4; color: #4A3F3F">{{a.desc}}</p>
+          </sc-if>
+        </div>
+      </article>
+    </sc-for>
+  </main>
+  <footer style="height: 48px; flex: none; display: flex; align-items: center; background: #7C0215; color: #FFFFFF; overflow: hidden">
+    <div style="flex: none; height: 100%; display: flex; align-items: center; padding: 0 20px; background: #1A1414; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px">Résultats</div>
+    <div style="flex: 1; overflow: hidden">
+      <div class="tick" style="display: flex; width: max-content; font-size: 18px; font-weight: 600; white-space: nowrap">
+        <span style="padding-right: 64px">Messieurs 1 · Hockey Namur 3–2 Adversaire D</span>
+        <span style="padding-right: 64px">U14 Filles · Hockey Namur 5–0 Adversaire B</span>
+        <span style="padding-right: 64px">Dames 2 · Adversaire C 2–2 Hockey Namur</span>
+        <span style="padding-right: 64px">Messieurs 1 · Hockey Namur 3–2 Adversaire D</span>
+        <span style="padding-right: 64px">U14 Filles · Hockey Namur 5–0 Adversaire B</span>
+        <span style="padding-right: 64px">Dames 2 · Adversaire C 2–2 Hockey Namur</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {
+      items: [
+        { top: 'Samedi', big: '20', bottom: 'Mars', title: 'Tournoi U10 au club', desc: 'Toute la journée sur les terrains 1 et 2. Bar et petite restauration ouverts dès 9h.' },
+        { top: 'Du 6 au', big: '10', bottom: 'Avril', title: 'Stage de Pâques', desc: 'De 9h à 16h, de U8 à U14. Inscriptions au bar ou sur le site du club.' },
+        { top: 'Mercredi', big: '14', bottom: 'Avril 2027', title: 'Bal annuel', desc: 'sample description' },
+        { top: 'Samedi', big: '8', bottom: 'Mai', title: 'Souper des bénévoles', desc: '' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

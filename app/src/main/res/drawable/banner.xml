@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android TV launcher banner: club badge on white. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="320dp" android:height="180dp">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFF" />
+        </shape>
+    </item>
+    <item android:height="12dp" android:gravity="bottom">
+        <shape android:shape="rectangle">
+            <solid android:color="#7C0215" />
+        </shape>
+    </item>
+    <item android:top="16dp" android:bottom="28dp" android:gravity="center"
+        android:drawable="@drawable/club_badge" android:width="118dp" android:height="136dp" />
+</layer-list>

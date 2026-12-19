@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Réglages</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+button{font-family:inherit}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; display: flex; background: #1A1414; color: #FFFFFF; font-family: Manrope, sans-serif; overflow: hidden">
+  <nav aria-label="Rubriques" style="width: 300px; flex: none; box-sizing: border-box; padding: 32px 20px; display: flex; flex-direction: column; gap: 6px; background: #241C1D">
+    <div style="display: flex; align-items: center; gap: 12px; padding: 0 12px 24px">
+      <div style="padding: 6px 8px; background: #FFFFFF; border-radius: 10px; display: flex"><img src="/_blob/26c2f9186613dbb8c00bcbd39799f59c" alt="Hockey Namur" style="height: 44px; width: auto"></div>
+      <div style="display: flex; flex-direction: column">
+        <span style="font-size: 22px; font-weight: 800">Réglages</span>
+        <span style="font-size: 14px; font-weight: 600; color: #BFB0B1">TV Bar</span>
+      </div>
+    </div>
+    <sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+      <button type="button" style="display: flex; align-items: center; height: 52px; padding: 0 16px; border-radius: 10px; border: 2px solid {{n.border}}; background: {{n.bg}}; color: {{n.fg}}; font-size: 18px; font-weight: 700; text-align: left; cursor: pointer">{{n.label}}</button>
+    </sc-for>
+    <span style="flex: 1"></span>
+    <div style="padding: 0 12px; font-size: 13px; font-weight: 600; color: #BFB0B1; line-height: 1.5">Version 0.1 · Qstartech Q20<br>Retour : touche Back</div>
+  </nav>
+  <main style="flex: 1; min-width: 0; box-sizing: border-box; padding: 36px 44px; display: flex; flex-direction: column; gap: 14px">
+    <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 16px">
+      <h1 style="margin: 0; font-size: 30px; font-weight: 800">Sources</h1>
+      <span style="font-size: 15px; font-weight: 600; color: #BFB0B1">Dernière vérification : aujourd’hui 19:05</span>
+    </div>
+    <sc-for list="{{rows}}" as="r" hint-placeholder-count="5">
+      <div style="display: grid; grid-template-columns: 220px minmax(0, 1fr) 190px; column-gap: 20px; align-items: center; min-height: 64px; padding: 8px 20px; box-sizing: border-box; border-radius: 12px; background: {{r.bg}}; border: 2px solid {{r.border}}">
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <span style="font-size: 17px; font-weight: 700">{{r.label}}</span>
+          <span style="font-size: 13px; font-weight: 600; color: #BFB0B1">{{r.hint}}</span>
+        </div>
+        <span style="font-size: 18px; font-weight: 600; font-family: ui-monospace, Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: {{r.valColor}}">{{r.value}}</span>
+        <span style="justify-self: end; display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: {{r.stColor}}">
+          <span style="width: 10px; height: 10px; border-radius: 50%; background: {{r.stColor}}"></span>{{r.status}}
+        </span>
+      </div>
+    </sc-for>
+    <div style="display: flex; gap: 16px; padding-top: 10px">
+      <button type="button" style="height: 52px; padding: 0 28px; border-radius: 10px; border: none; background: #7C0215; color: #FFFFFF; font-size: 18px; font-weight: 800; cursor: pointer">Vérifier les sources</button>
+      <button type="button" style="height: 52px; padding: 0 28px; border-radius: 10px; border: 2px solid #4A3D3E; background: transparent; color: #FFFFFF; font-size: 18px; font-weight: 700; cursor: pointer">Ajouter un album photos</button>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const navLabels = ['Sources', 'Rotation', 'Matchs', 'Sponsors', 'État', 'Réglages Android'];
+    const nav = navLabels.map((label, i) => ({
+      label,
+      bg: i === 0 ? '#7C0215' : 'transparent',
+      border: i === 0 ? '#7C0215' : 'transparent',
+      fg: i === 0 ? '#FFFFFF' : '#E4D9DA'
+    }));
+    const ok = '#7FD39A', warn = '#F2B66B';
+    const row = (label, hint, value, status, stColor, focus) => ({
+      label, hint, value, status, stColor,
+      valColor: '#FFFFFF',
+      bg: focus ? '#33282A' : '#241C1D',
+      border: focus ? '#FFFFFF' : 'transparent'
+    });
+    return {
+      nav,
+      rows: [
+        row('Album photos 1', 'Événements', 'cFLp8T9qYkMyrXzt5', 'OK · 1 photo', ok, true),
+        row('Album photos 2', 'Événements', 'AbCdEf123456XyZ', 'Introuvable', warn, false),
+        row('Album sponsors', 'Logos', 'vTu1capGC8hXM6Ki8', 'OK · 22 images', ok, false),
+        row('Feuille des prix', 'Google Sheet', '1pbIrf5edc4PB1PlQpZ6kOAw4Cfdddoweu9p1fiLAWdw', 'OK · 58 articles', ok, false),
+        row('Feuille des annonces', 'Google Sheet', '1A67JQVvxsOFce4fgSUmmypvpSCzKonHee3mxjRSsCes', 'OK · 1 annonce', ok, false)
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

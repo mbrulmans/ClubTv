@@ -1,0 +1,607 @@
+# Club TV app: specification
+
+| | |
+|---|---|
+| Status | Draft v0.2, to be completed and approved before any development |
+| Last update | 2026-12-17 |
+| Owner | Club (project lead: to be named) |
+
+Each requirement is marked **Decided** (agreed) or **Proposed** (suggestion, to be confirmed). Open points are listed in
+section 13 with an ID (Q1, Q2…) and referenced where they apply.
+
+---
+
+## 1. Purpose
+
+A TV in the field hockey clubhouse shows, without anyone operating it:
+
+- the bar's food and drink prices,
+- match schedules and results,
+- photos of club events,
+
+in the club's colours and with its logo.
+
+## 2. Users and roles
+
+| Role | Who | What they do | Where |
+|---|---|---|---|
+| Viewer | Members, parents, visitors | Look at the screen | Clubhouse |
+| Bar staff | Bar volunteers | Update prices in the Google Sheet | Phone or computer, never on the TV |
+| Photo staff | Club staff / communication | Add event photos and sponsor visuals to the shared albums; responsible for adding only appropriate photos | Phone or computer |
+| (automatic) | Match data API | Supplies schedules and results; no manual entry | — |
+| Administrator | One or two people | Set up the TV, change app settings, install updates | At the TV with the remote |
+
+## 3. Environment
+
+| | |
+|---|---|
+| Devices | **Two** Qstartech Q20 boxes (Android 12, see DEVICE.md), each with its own settings (**Decided**) |
+| Screen | TV connected by HDMI, **landscape** (**Decided**); the box outputs 1280×720 |
+| Network | Clubhouse Wi-Fi, on a **separate network not given to visitors** (**Decided**) |
+| Remote | The box's remote (D-pad, OK, Back, Home; Menu button to be checked) |
+| Debugging | Network debugging (adb) turned off once setup is complete (**Decided**) |
+
+Constraints found during setup (see DEVICE.md): no Google sign-in can be used by the app to read photos, Google TV's
+Ambient Mode does not work on this box, and some Play Store apps are not compatible.
+
+## 4. Content sources
+
+### 4.1 Principles (Decided)
+
+- No Google account sign-in on the TV.
+- Content is read by the TV through public, read-only links or APIs; nothing is edited on the TV itself.
+
+| Content | Source | Status |
+|---|---|---|
+| Bar prices | Google Sheet (4.2) | **Decided** |
+| Event photos | Google Photos shared albums (4.3) | **Decided** |
+| Sponsors | A dedicated Google Photos shared album of sponsor visuals (4.4) | **Decided** |
+| Match schedules and results | Fetched from an API (4.5) | **Decided**; API to be identified (Q9) |
+| Announcements | Separate public Google Sheet, maintained by other people (4.6) | **Decided** |
+
+### 4.2 Google Sheet: bar prices (Decided)
+
+One spreadsheet, published read-only, maintained by the bar staff. Proposed structure:
+
+| Tab | Columns | Status |
+|---|---|---|
+| Prices | category, item, price, highlight | **Decided** |
+
+Not wanted for now: an availability (sold out) column, a size/volume column, an English item name. (**Decided**)
+
+Rules:
+
+- Items are **organized by category**: each category is shown as a heading with its items and prices under it.
+  The category of a row is the value of its *category* column. (**Decided**)
+- Categories and items are shown in the order of the sheet. (**Proposed**)
+- Layout (**Decided**): categories side by side in **columns**. When everything does not fit on one screen, the app
+  splits the list into **pages** automatically. A category is never cut between two pages unless it is too long
+  for a page on its own; then it continues on the next page with its heading repeated ("Bières (suite)").
+- The list has **more than 50 items** (**Decided**), so pages are expected: text size stays readable from the bar
+  (minimum size to be fixed in the design) rather than shrinking to fit everything.
+- Page timing (**Decided**): the Prices duration applies **per page**, **default 10 s**, so the section shows every
+  page once per pass (e.g. 3 pages = 30 s). A page indicator ("1 / 3") shows which page is on screen (**Proposed**).
+- **Highlight** column (**Decided**): when filled (e.g. "Nouveau", "Promo"), the item is shown with a badge in the
+  club colour.
+- Price (**Proposed**): a number in the sheet, written the Belgian way (`2,50`); the TV shows it as `2,50 €`. A
+  price that cannot be read as a number is shown as written (e.g. "Prix libre").
+- Columns are found by header name, as for the announcements sheet (4.6). (**Proposed**)
+
+Sample (2026-12-18): `samples/prices-sample.csv`, 58 items in 7 categories (draught beers, bottled beers, softs,
+wines, hot drinks, snacks, food), with two "Nouveau" and one "Promo" highlight, to import into a Google Sheet for
+testing the layout and paging.
+
+The club's prices sheet exists (**Decided**): "Bar_prices", ID `1pbIrf5edc4PB1PlQpZ6kOAw4Cfdddoweu9p1fiLAWdw`,
+shared "anyone with the link, viewer", one tab, filled with the sample above. Verified on 2026-12-18: readable without
+sign-in, 58 items in 7 categories, accents correct, every price exported as `d,dd`.
+- The TV re-reads the sheet every 5 minutes. (**Proposed**)
+- A row with a missing or invalid value is skipped, never crashes the display. (**Proposed**)
+
+How the TV finds the sheet: an ID entered in the app settings on the TV (section 7), like the albums. (**Decided**)
+
+### 4.3 Google Photos shared albums: event photos (Decided)
+
+- Event photos come from Google Photos albums shared by link. Staff are responsible for adding only appropriate
+  photos; the albums are public anyway. (**Decided**)
+- An album is identified by its **album ID**: the last segment of its share link. Example: for
+  `https://photos.app.goo.gl/cFLp8T9qYkMyrXzt5` the ID is `cFLp8T9qYkMyrXzt5`. (**Decided**)
+- The album ID is entered in the app's settings (section 7). (**Decided**)
+- **Several albums** can be configured; the photos section mixes the photos of all of them. Volunteers can add an
+  album for a new event without removing the older ones. (**Decided**)
+- Photos of all albums are **shuffled** together. (**Decided**) Proposed: each photo is shown once before any repeats
+  (a new random order each pass).
+- Proposed: each album can be removed individually from the list.
+- The TV reads the album's public page (no official Google API exists for this), downloads the photos and keeps them
+  locally, so they still show if the internet is down. Proven on this box with tv-album-screensaver. (**Decided**)
+- Proposed: up to 200 photos per album, newest first; checked for changes every 30 minutes; photos removed from the
+  album are removed from the TV after the new ones are downloaded; videos are skipped. (Q10)
+
+Known risk: Google may change its album page at any time, which would stop new photos from being found until the app is
+updated. Photos already downloaded keep showing.
+
+### 4.4 Sponsors album (Decided)
+
+- Sponsor visuals (logos, banners) come from **one dedicated Google Photos shared album**, separate from the event
+  albums, read the same way (4.3). (**Decided**)
+- Its album ID is entered in its own field in the settings, so sponsor visuals never mix with event photos. (**Decided**)
+- **Option C is chosen** (**Decided**): the app supports both a corner rotation and a full-screen Sponsors section,
+  **each switchable on or off per TV** in the settings, so the club can use either or both without a new version.
+  - Corner rotation: on/off setting, in one of the permanent corner areas (5.2); in the **top-right** corner (5.2),
+    each logo shown for **8 s** (**Decided**).
+  - Full-screen section: a normal section of the rotation (included or not, duration, order), see 5.1.
+
+Options considered:
+
+| Option | Description | For | Against |
+|---|---|---|---|
+| A. Corner rotation | Sponsor logos shown in one of the permanent corner areas (5.2), changing continuously (e.g. every 8 s), over every section | Maximum visibility time; does not take time from other sections | Small display size: logos must be simple and legible; needs logo files, not banners |
+| B. Sponsors section | A full-screen section in the rotation | Large, impactful display, banners possible | Takes time from other sections; each sponsor seen less often |
+| C. Both | Corner rotation permanently, plus an occasional full-screen section | Combines visibility and impact | More visuals to prepare |
+
+- Whatever the option: visuals shown whole (never cropped), on a neutral tile so logos of any colour stay legible,
+  each sponsor shown equally often.
+
+**Principle** (**Decided**): the sponsor visuals are whatever images are in the shared sponsors album. Changing a
+sponsor means changing the album, never the app.
+
+**Image requirements** (**Open**, to be set during development): recommended size, format, background and margins of
+the final sponsor images will be determined while building and testing the corner tile and the full-screen section,
+then written here so whoever prepares the images can follow them. The final images will meet these values.
+
+Current images are **placeholders** (2026-12-18): the 22 logos of hockeynamur.be/sponsoring (5 main partners,
+17 partners), downloaded to `branding/sponsors/` (PNG, plus the website's original WebP in `webp/`). Square, white
+background with wide margins, no transparency; most 1000×1000, two small (219×230, 325×325). Useful for testing.
+
+- Main partners vs partners: no difference in display for now (equal frequency, as above).
+
+The club's sponsors album exists (**Decided**): "Sponsors_logos", album ID `vTu1capGC8hXM6Ki8`
+(https://photos.app.goo.gl/vTu1capGC8hXM6Ki8), shared by public link. Verified on 2026-12-18: readable without
+sign-in, 22 images found (the placeholder logos above). Final images will replace them in the same album.
+
+### 4.5 Match schedules and results (Decided)
+
+**Source** (**Decided**): the Belgian hockey federation's public competition data, as shown on
+https://www.hockey.be/fr/competition-overview/program-outdoor/, read with the same web (GET) requests that page uses.
+No manual entry, no club-specific key. The competition administration behind it runs on Sportlink.
+
+- The exact requests (addresses, parameters, answers) will be documented in Appendix A once the service is back up;
+  the project lead has used them before. (Q9)
+- The service is **currently down**. The app must cope with it being unavailable for hours or days: keep the last data
+  received, show its date, never show an empty or broken section. (**Decided**)
+
+**Club selection** (**Decided**): in the settings, the administrator **selects the club from the list of clubs**
+fetched from the federation's data (rather than typing an identifier). The selection is stored per TV.
+
+**Results section** shows, for each match (**Decided**):
+
+| Field | Note |
+|---|---|
+| Date and time | |
+| Division | e.g. the league/category the match belongs to |
+| Home team name and club logo | |
+| Away team name and club logo | |
+| Score | |
+
+**Matches (schedule) section** shows, for each match (**Decided**):
+
+| Field | Note |
+|---|---|
+| Date and time | |
+| Division | |
+| Home team name and club logo | |
+| Away team name and club logo | |
+| Field (pitch) name | |
+
+All of these fields, including club logos, are available from the federation's requests (**Decided**, per project
+lead; to be confirmed in Appendix A).
+
+**Time window** (**Decided**): set in the settings as a number of days, **default 6**. Teams play weekly, so 6 days
+avoids showing the same team twice (e.g. today's match and last week's).
+
+- Results: matches of the selected club played in the **last N days**, newest first.
+- Schedule: matches of the selected club in the **next N days**, soonest first, using the **same N** as results.
+  (**Decided**)
+- All teams of the club are included. (**Decided**)
+
+**Long lists** (**Decided** in principle): with many teams, a list can be longer than the screen. It moves on
+**page by page, in whole rows** (changed 2026-12-19: the continuous scroll of v0.1 left rows half hidden under the
+header).
+
+Paging rules:
+
+- Each page holds as many **whole rows** as fit; a row is never cut at the top or bottom. (**Decided**)
+- The section stays on screen until every page has been shown once, even if that is longer than its configured
+  duration: **the duration is a minimum**, so every match is seen in each pass. (**Decided**)
+- 10 s per page, with the page indicator ("1 / 2") as for the prices; a list that fits on one page stays 15 s.
+  (**Proposed**, to tune on the real TVs)
+- The list header (section title, column labels) stays fixed. (**Proposed**)
+- **The date is shown in the same column as the time** (short day and date above the time, e.g. "Sam. 19 déc." /
+  "10:00"), in both the schedule and the results; no separate day headings. (**Decided**, 2026-12-19)
+
+Other proposed rules:
+
+- Data refreshed every 15 minutes.
+- Club logos downloaded once and kept on the TV.
+
+### 4.6 Announcements (Open)
+
+Content of an announcement (**Decided**):
+
+| Field | Required | Notes |
+|---|---|---|
+| Title | Yes | e.g. "Souper du club" |
+| Date | Yes | Either a single date ("Sat 20 Jan") or a period ("10–18 Jan") |
+| Description | No | Short text under the title |
+
+Display (**Decided**): announcements are **stacked**: several on one screen, one under the other, in date order.
+Proposed details:
+
+- **Past events are not displayed** (**Decided**): an announcement disappears automatically after its date (or the
+  end of its period).
+- If they do not all fit on one screen, pages as for the prices (4.2). (**Proposed**)
+
+Source (**Decided**): **one or more separate Google Sheets**, distinct from the prices sheet because they are
+maintained by other people, published read-only like the prices sheet. Several sheets let several people push
+announcements, each in their own sheet (**Decided**, 2026-12-19). All sheets use the same columns; their
+announcements are merged and sorted by date. Their IDs are entered in the settings (section 7). Same mechanism as
+the prices: no account or token, re-read every 5 minutes. A sheet that cannot be read keeps its last known content.
+
+The club's sheet exists (**Decided**): "Anouncements", ID `1A67JQVvxsOFce4fgSUmmypvpSCzKonHee3mxjRSsCes`, shared
+"anyone with the link, viewer", one tab, verified readable without sign-in on 2026-12-18. Its layout:
+
+| Column (header row, as written) | Content | Example |
+|---|---|---|
+| title | Required | Bal annuel |
+| start date | Required, `dd/mm/yyyy` | 14/04/2027 |
+| end date | Optional, `dd/mm/yyyy`; empty = single date | |
+| description | Optional | sample description |
+
+- The app reads the **first tab** and finds the columns **by their header name** (not their position), so the
+  maintainers can reorder columns or add their own without breaking the TV. (**Proposed**)
+- A row with an empty title or an unreadable start date is skipped. (**Proposed**)
+
+- Alternatives considered and set aside for now: Facebook page, Instagram account (Meta API needs a developer app
+  and a token).
+- Point of attention: Facebook and Instagram only give access to posts through Meta's developer APIs, which need a
+  Meta developer app and an access token linked to the club's page/account, and may need Meta's review. This must be
+  checked before choosing them.
+
+## 5. Screen layout
+
+### 5.1 Sections in rotation (Decided)
+
+The screen shows **sections** one after the other, each full screen. On each TV, the administrator chooses in the
+settings **which sections are included** in the rotation and **how long each one is displayed**. The two TVs can
+therefore show different content. The two TVs are placed at the **bar** and in the **entrance hall**. (**Decided**)
+
+Proposed default selection (changeable in the settings):
+
+| TV | Default sections |
+|---|---|
+| Bar | Prices (long), Photos, Sponsors |
+| Entrance hall | Matches, Results, Photos, Announcements, Sponsors |
+
+```
++----------------------------------------------------------------------------+
+|                                                                            |
+|      current section, full screen                                          |
+|      e.g. PRICES (20 s) -> PHOTOS (60 s) -> MATCHES (15 s) -> RESULTS (15 s)|
+|                                                                            |
++----------------------------------------------------------------------------+
+```
+
+Sections available (content from section 4):
+
+| Section | Content | Status |
+|---|---|---|
+| Prices | Google Sheet, grouped by category, in columns, paged when too long (4.2) | **Decided** |
+| Photos | Event albums, shuffled | **Decided** |
+| Matches | Upcoming matches, from the API | **Decided** |
+| Results | Latest results, from the API | **Decided** |
+| Sponsors | Sponsors album | **Decided** |
+| Announcements | Announcements sheet, upcoming only, stacked (4.6) | **Decided** |
+
+Proposed rules:
+
+- A section with no content is skipped (e.g. no match this week), so the screen never shows an empty section.
+- If only one section is selected, it stays on screen permanently (e.g. a prices-only TV).
+- Photos section: one photo every 8 seconds within the section's duration, continuing where it stopped on the next
+  pass. (**Decided**)
+
+Default durations, changeable per TV (**Decided**):
+
+| Section | Default duration |
+|---|---|
+| Prices | 10 s per page (see 4.2) |
+| Photos | 60 s (one photo every 8 s) |
+| Matches | 15 s |
+| Results | 15 s |
+| Announcements | 15 s |
+| Sponsors | 15 s |
+
+Content refresh (**Decided**): sheet re-read every 5 minutes, albums checked every 30 minutes.
+- The **order of the sections** is chosen per TV in the settings. (**Decided**)
+
+### 5.2 Permanent areas (Decided in principle, content later)
+
+Three areas stay on screen over every section; what they show is decided later (Q20):
+
+```
++----------------------------------------------------------------------------+
+| [club logo]                                            [sponsor logos]   |
+|                                                                            |
+|                       current section                                      |
+|                                                                            |
+| <<< scrolling text line <<<                                                |
++----------------------------------------------------------------------------+
+```
+
+- **Top-left** area: club logo. (**Decided**)
+- **Top-right** area: sponsor logo rotation, 8 s per logo, when switched on (4.4). (**Decided**) What it shows when
+  the rotation is off is still open (Q20).
+- **Bottom scrolling text line**: content to be defined (**Open**). Candidates: upcoming announcements, latest
+  results, next match(es). Nothing decided yet. When it shows announcements it carries **no "À venir" label**, as
+  announcements are not always future events (e.g. a promotion) (**Decided**, 2026-12-19).
+- Sections are laid out so these areas never hide important content.
+- Text readable from about 5 m (to be checked on the real TVs).
+- Landscape only; portrait is not supported. (**Decided**)
+
+## 6. Branding (Decided)
+
+- Club logo, colours and fonts in the app.
+- All colours defined in one place.
+- **Light theme only** (**Decided**, 2026-12-18): light background, dark text, club red for headings and accents.
+  No dark theme and no theme setting. Photos and Settings screens stay dark by nature (full-screen photo; settings
+  panel). Reason: light backgrounds hold up better against daylight reflections. Design reference: the "Light theme"
+  page of the first design canvas (`design/`).
+
+Club: **Hockey Namur** (formerly Royal Hockey Club Namurois, RHCN), founded 1912.
+
+Found on https://www.hockeynamur.be/ (2026-12-17), copies in `branding/`:
+
+| Item | Value | Source |
+|---|---|---|
+| Logo (2025 badge) | Round badge "HOCKEY NAMUR 1912" with crown, dark red on transparent background, 461×541 px WebP | `branding/hockeynamur_2025-logo-badge_darkred.webp` (site header) |
+| Square icon | 192×192 px WebP | `branding/logo-icon-square-192.webp` (site favicon) |
+| Website colours | Red `#E62A27` (headings, links, highlighted sections), black `#000000`, white `#FFFFFF` | Website stylesheet (2024 theme) |
+| Logo colour | Dark red **`#7C0215`** (measured: dominant colour of the logo's solid pixels) | Logo image |
+| Font | **Manrope** (bold for headings), free Google Font | Website stylesheet |
+
+Colour palette (**Decided**: the logo's dark red is the main colour):
+
+| Role | Colour |
+|---|---|
+| Main colour (titles, highlights, section headers) | Dark red `#7C0215` |
+| Text on main colour | White `#FFFFFF` |
+| Neutral | Black `#000000`, white `#FFFFFF` |
+| Font | Manrope |
+
+The website's brighter red `#E62A27` is not used as a main colour (it may serve as an accent if needed; to be decided
+with the screen designs).
+
+Still to obtain (Q6):
+
+- A **vector (SVG) or high-resolution** version of the 2025 badge: the website copy is only 461×541 px, enough for a
+  corner logo but not for a full-screen display.
+- A white (single-colour) version of the badge for dark backgrounds.
+- Proposed: wins highlighted in the club colour in the results panel.
+
+## 7. Settings (Decided: all settings are entered on the TV)
+
+Each TV has its own settings, entered with the remote (**Decided**). The only exception is the list of data sources,
+kept in the central sources sheet that the TV's settings point to (7.1, 2026-12-19).
+Opened by **holding OK on the remote for about 3 seconds**; no PIN code. (**Decided**) Anyone with the remote can
+therefore change the settings: the remote should be kept out of reach (e.g. behind the bar).
+
+Content:
+
+| Setting | Description | Status |
+|---|---|---|
+| Event album IDs | List of album IDs (last segment of each share link); add, remove | **Decided** |
+| Sponsors album ID | One album ID, separate from the event albums | **Decided** |
+| Prices Sheet ID | Identifies the published prices spreadsheet | **Decided** |
+| Announcements Sheet IDs | One or more published announcements spreadsheets (separate from prices), comma-separated; IDs or links | **Decided** |
+| Club | Chosen from the list of clubs fetched from the federation's data | **Decided** |
+| Match window (days) | Number of days covered by Results (past) and Schedule (future); default 6 | **Decided** |
+| Sponsors in corner | Corner rotation of sponsor logos on/off | **Decided** |
+| Rotation | For each section: included yes/no, display duration | **Decided** |
+| Section order | Order of the sections in the rotation (move up/down) | **Decided** |
+| Update repository | GitHub repository whose releases the TV updates from automatically; pre-filled, empty = no updates (section 11) | **Decided** |
+| Check button | Reads the album/sheet and shows its name and number of items before saving | **Proposed** |
+| Status | Last successful update, number of photos, last error | **Proposed** |
+| Leave to Android settings | Opens the box's own settings (network, display), needed because the app replaces the home screen | **Decided** (follows from kiosk mode) |
+
+### 7.1 Central sources sheet (Decided, 2026-12-19)
+
+Instead of typing every album and sheet into each TV, the TV references **one central Google Sheet** that lists the
+links of all the other sheets and albums (**Decided**). This replaces the "Event album IDs", "Sponsors album ID",
+"Prices Sheet ID" and "Announcements Sheet IDs" rows above.
+
+- The central sheet is **specified in the TV settings** (link or ID), like the other settings. (**Decided**)
+- The central sheet holds **sources only**. Two TVs given the same central sheet use the **same data sources**; what
+  each TV displays and how (sections shown, match window, sponsors in corner, ...) stays in **each TV's own
+  settings**. (**Decided**) To give a TV different sources, give it a different central sheet.
+
+Layout: one tab, header row, columns found by header name (as for 4.2 and 4.6). No per-TV column (**Decided**).
+
+| Column | Content | Example |
+|---|---|---|
+| type | `prices`, `announcements`, `photos` or `sponsors` | photos |
+| link | Share link of the sheet or album (full link or ID) | https://photos.app.goo.gl/cFLp8T9qYkMyrXzt5 |
+| note | Optional, free text for the maintainers; ignored by the TV | Tournoi U12, mars 2027 |
+
+Proposed rules:
+
+- `prices` and `sponsors`: one source expected; if there are several rows, the first one is used.
+  `photos` and `announcements`: any number of rows, merged.
+- The type is read without regard to case or accents, and the French words are accepted too (`prix`, `annonces`).
+- The central sheet is shared "anyone with the link, viewer", like the others, and re-read every 5 minutes; adding
+  or removing a row changes what the TVs show without touching them.
+- The last known copy is kept on the TV, so the TVs keep working offline or if the sheet is broken.
+- A row with an unknown type or an unreadable link is skipped; "Vérifier les sources" lists every row with its status.
+- On the TV, the settings become: TV name, central sheet, sections shown, match window, sponsors in corner.
+  The individual source fields are removed from the TV. (**Proposed**)
+- Anyone with **edit** access to the central sheet controls what every TV using it displays: edit access should be
+  limited to a few people. The content sheets (prices, announcements) keep their own editors.
+
+Proposed input rules:
+
+- If a whole link is pasted instead of the ID, the app keeps only the last segment.
+- A long `photos.google.com/share/...` link is refused with an explanation (it needs extra parameters and is not the
+  short share link).
+- An empty album ID removes the album and its photos from the TV.
+
+## 8. Behaviour
+
+| Requirement | Status |
+|---|---|
+| Starts on its own when the box powers on, and after a power cut | **Decided** |
+| Kiosk mode: the app is the box's home screen; Home brings it back; the Google TV interface never shows | **Decided** |
+| Way out for the administrator: from the app's settings, open Android's settings (and switch back) | **Decided** |
+| Keeps the screen on while open | **Proposed** |
+| Works offline with the last downloaded content | **Proposed** |
+| Shows a clear message on screen when content cannot be loaded, instead of a blank screen | **Proposed** |
+| Screen off outside opening hours (HDMI-CEC, to be tested on this box) | **Later** (not in version 1) |
+
+## 9. Languages
+
+App texts (settings, messages, section titles) in **French and English**, following the box's language setting;
+French by default. (**Decided**) Content from the sheet, albums and match API is shown as received.
+
+## 10. Security and privacy
+
+- Content is read through public links: anyone with a link can see that album or sheet. Only put in them what can be
+  public. (**Decided**: accepted trade-off)
+- Photos of people, especially minors, may need consent under GDPR; the club's photo policy applies (Q15).
+- Network debugging is off in normal operation (**Decided**).
+- The app collects nothing and sends nothing about viewers or the TV. (**Proposed**)
+
+## 11. Installation and updates
+
+- First installation over adb during setup, since the app is not on the Google Play Store. (**Decided**)
+- **First launch** (**Decided**, 2026-12-19): after installing, the person launches the app, which opens on a setup
+  screen asking for the **central sources sheet** URL (7.1). Nothing is pre-filled: the signage starts once a
+  readable sheet has been entered. The other settings can be filled in at the same time or later.
+- Update method once debugging is off (**Decided**): **self-update from GitHub releases**. The app checks the
+  project's GitHub releases for a newer version, downloads it and starts the install (Android asks for a confirmation
+  on the TV). **Developed last**, after all other features. Until then, updates go over adb.
+- **Automatic** (**Decided**, 2026-12-19): the TV checks the update repository on its own and installs a newer
+  release without anyone touching it. Proposed: once a day, at night (e.g. 04:00), plus once shortly after the app
+  starts.
+  - Android 12 allows an app to update itself silently once it installed the previous version itself; the very first
+    self-update (after the adb install) may show Android's confirmation on screen, to be accepted with the remote.
+    **To be tested on the Q20.** If silent updates turn out impossible on this box, the fallback is "device owner"
+    mode (set once with adb; needs the Google account removed from the box).
+  - Android asks once to allow "install unknown apps" for Club TV; done during setup.
+  - The settings show the installed version and the result of the last check. (**Proposed**)
+- **The update repository is a TV setting** (**Decided**, 2026-12-19): the GitHub repository to read the releases
+  from (`owner/repo` or a full github.com link) is entered in the settings, so a club that forks the project points
+  its TVs at its own repository. **Pre-filled** with `mbrulmans/ClubTv` (**Decided**); an empty field turns updates
+  off.
+- **Public repository** (**Decided**, 2026-12-19): the code is public (other clubs may fork it); the TV reads the
+  latest release without any account or token. No sensitive data is kept in the repository.
+- Proposed details:
+  - "Newer" means a higher version than the installed one; Android refuses older versions anyway. Pre-releases are
+    ignored.
+  - The release must hold one `.apk` file; the app downloads it, then hands it to Android's installer. Once only,
+    Android asks to allow "install unknown apps" for Club TV.
+  - The **release signing key** must sign every version, or Android refuses the update. It is never put in the
+    repository and is backed up outside GitHub. Switching from the current debug key to the release key needs one
+    manual reinstall on each TV.
+  - After the update the app restarts on its own.
+  - A release that fails to download or install is retried at the next check; the current version keeps running.
+
+## 12. Out of scope for the first version (Proposed)
+
+- Live scores during matches.
+- QR codes, time-based (happy hour) prices, "sold out" marking of items.
+- Screen off outside opening hours (Q13).
+- Several screens with different content.
+
+## 13. Open questions
+
+| ID | Question | Notes |
+|---|---|---|
+| Q1 | ~~Who edits which content?~~ | **Answered**: prices in the Sheet by bar staff; matches/results from an API; photos and sponsors in albums by staff |
+| Q2 | ~~Screen orientation?~~ | **Answered**: landscape (more standard) |
+| Q3 | ~~Network?~~ | **Answered**: Wi-Fi, separate from the guest network |
+| Q4 | ~~One album or several?~~ | **Answered**: several, mixed |
+| Q5 | ~~Where are album IDs and the Sheet ID managed?~~ | **Answered**: all on the TV |
+| Q6 | Branding: SVG / high-resolution and white versions of the 2025 badge | Main colour **answered**: logo dark red `#7C0215`; font Manrope |
+| Q7 | ~~Screen layout?~~ | **Answered**: full-screen sections, chosen per TV with a duration each |
+| Q8 | ~~Extra content for version 1?~~ | **Answered**: Announcements and Sponsors sections; "sold out" later |
+| Q9 | Match data requests: exact addresses, parameters and sample answers (clubs list, schedule, results, logos), to document in Appendix A | Source **answered**: hockey.be public competition data; to document once the service is back up |
+| Q10 | ~~Timings?~~ | **Answered**: proposed defaults (section 5.1) |
+| Q11 | ~~Settings access and PIN?~~ | **Answered**: hold OK, no PIN |
+| Q12 | ~~Kiosk mode?~~ | **Answered**: yes |
+| Q13 | ~~Screen off outside opening hours?~~ | **Answered**: later, not in version 1 |
+| Q14 | ~~Languages?~~ | **Answered**: French + English |
+| Q15 | ~~Photo policy?~~ | **Answered**: staff responsible for adding only appropriate photos; albums are public |
+| Q16 | ~~How should updates be installed once debugging is off?~~ | **Answered**: self-update from GitHub releases, developed last; automatic; repository set in the settings (pre-filled); public repository (section 11) |
+| Q17 | ~~Second TV box model and placement?~~ | **Answered**: same model (Q20); TVs at the bar and in the entrance hall |
+| Q18 | ~~Photo order with several albums?~~ | **Answered**: shuffled |
+| Q19 | ~~Section order configurable?~~ | **Answered**: configurable per TV |
+| Q20 | Content of the permanent areas | Top-left = club logo, top-right = sponsor rotation (decided). Still open: top-right when the rotation is off, and the bottom scrolling line (candidates: upcoming announcements, latest results, next match) |
+| Q21 | ~~Announcements source: Facebook page, Instagram account, other?~~ | Content and display **answered** (title, date or period, optional description; stacked). Source **answered**: separate public Google Sheet; past events hidden (4.6) |
+| Q22 | ~~Sponsors corner rotation: which corner, interval per logo?~~ | **Answered**: option C (corner rotation and full-screen section, each switchable per TV); top-right corner; 8 s per logo |
+| Q23 | Default sections per TV (bar / entrance hall), as proposed in 5.1? | |
+| Q24 | ~~Matches/Results: which teams, which period, long lists?~~ | **Answered**: all teams; last/next N days (default 6, configurable); long lists shown page by page in whole rows (changed 2026-12-19, was continuous scroll) |
+| Q25 | ~~Scrolling details?~~ | **Answered**: same N for both; section shows every page once (duration = minimum); 10 s per page proposed (was: fixed scroll speed) |
+| Q26 | ~~Central sources sheet (7.1): per-TV options in the sheet too? Per-TV sources?~~ | **Answered**: the sheet is entered in the TV settings; it holds sources only, no TV column; display options stay per TV |
+
+## 14. Decisions log
+
+| Date | Decision |
+|---|---|
+| 2026-12-17 | Target device: Qstartech Q20 box. Google sign-in based photo apps and Ambient Mode ruled out (see DEVICE.md). |
+| 2026-12-17 | Content from a published Google Sheet (prices, matches, results) and Google Photos shared albums. No sign-in on the TV. |
+| 2026-12-17 | Album identified by the last segment of its share link, entered in the app's settings. |
+| 2026-12-17 | Club branding (logo, colours). |
+| 2026-12-17 | No code until this specification is complete and approved. |
+| 2026-12-17 | Two TVs, each configured on the device itself (album IDs, Sheet ID, rotation). |
+| 2026-12-17 | Several albums, photos mixed in one Photos section. |
+| 2026-12-17 | Full-screen sections in rotation; per TV: which sections are included and how long each shows. |
+| 2026-12-17 | Second TV is the same model (Qstartech Q20). |
+| 2026-12-17 | Section order configurable per TV. Photos of all albums shuffled. |
+| 2026-12-17 | Permanent areas reserved: top-left, top-right, bottom scrolling line; their content decided later. |
+| 2026-12-17 | Settings opened by holding OK, no PIN. Kiosk mode (app is the home screen). French + English. Default timings accepted. |
+| 2026-12-17 | Announcements and Sponsors sections in version 1. Screen schedule and "sold out" marking later. Wi-Fi on a separate network. |
+| 2026-12-17 | Sources: prices in a Google Sheet; matches and results from an API; sponsors from a dedicated shared album; announcements source open. |
+| 2026-12-17 | Staff responsible for appropriate photos in the public albums. TVs at the bar and in the entrance hall. |
+| 2026-12-17 | Branding: Hockey Namur 2025 badge; main colour the logo's dark red `#7C0215`; font Manrope. |
+| 2026-12-17 | Match data from the Belgian hockey federation (Sportlink). App must tolerate API downtime with cached data. |
+| 2026-12-17 | Matches/results: all teams of the club over N days (default 6, configurable); long lists scroll vertically. |
+| 2026-12-17 | Same N for schedule and results; a scrolling section finishes its scroll (duration = minimum); fixed scroll speed. |
+| 2026-12-17 | Sponsors: option C, corner rotation and full-screen section, each switchable per TV. |
+| 2026-12-17 | Landscape only (vertical displays are less standard). |
+| 2026-12-18 | Sponsors corner rotation: top-right, 8 s per logo. Club logo top-left. |
+| 2026-12-18 | Prices organized by category, in columns, split into pages when too long (50+ items). Sheet columns: category, item, price, highlight. 10 s per page (replaces the 20 s section default). |
+| 2026-12-18 | Announcements: title, date (single date or period), optional description; stacked on screen. Source: a separate public Google Sheet (other maintainers); past events not displayed. |
+| 2026-12-18 | Announcements sheet created (columns: title, start date, end date, description; dates dd/mm/yyyy); public read verified. |
+| 2026-12-18 | Sponsors album "Sponsors_logos" (ID vTu1capGC8hXM6Ki8) created with the 22 website logos as placeholders; public read verified. Sponsor image size/quality requirements to be set during development. |
+| 2026-12-18 | Prices sheet "Bar_prices" (ID 1pbIrf5edc4PB1PlQpZ6kOAw4Cfdddoweu9p1fiLAWdw) created from the sample; public read verified. |
+| 2026-12-18 | Updates: self-update from GitHub releases, developed last. |
+| 2026-12-18 | Light theme only (dark theme reviewed in the design and set aside). |
+| 2026-12-19 | Announcements: several sheets allowed (one per contributor), merged and sorted by date. |
+| 2026-12-19 | Matches/results: date shown in the time column; long lists move page by page in whole rows instead of a continuous scroll. |
+| 2026-12-19 | Bottom line: no "À venir" label on announcements (not always future events). |
+| 2026-12-19 | Central sources sheet (7.1): entered in the TV settings; lists the prices, announcements, photos and sponsors links (type, link, note); no per-TV column. TVs sharing a central sheet share their sources; display options stay in each TV's settings. |
+| 2026-12-19 | Updates: automatic self-update from the GitHub repository set in the TV settings (pre-filled with mbrulmans/ClubTv); the code repository is public. First launch asks for the central sources sheet URL; app installed over adb (not on the Play Store). |
+| 2026-12-17 | Match data read with the public requests behind hockey.be's competition pages (no club key). Club chosen from a list in the settings. Results: date/time, division, both teams with logos, score. Schedule: date/time, division, both teams with logos, field. |
+
+---
+
+## Appendix A. Federation match data requests (to complete)
+
+To be filled in once the hockey.be competition service is back up (Q9). For each request: address, method, parameters,
+an example answer (trimmed), and the fields used by the app.
+
+| Purpose | Request | Fields used |
+|---|---|---|
+| List of clubs (settings) | _to document_ | club id, club name, club logo |
+| Schedule of a club | _to document_ | date/time, division, home team + logo, away team + logo, field name |
+| Results of a club | _to document_ | date/time, division, home team + logo, away team + logo, score |
+| Club logo image | _to document_ | image address, format, size |
+
+Points to note for each request: whether it needs a header, token or cookie; how dates and time zones are given;
+how a cancelled or postponed match appears; paging or season parameters.

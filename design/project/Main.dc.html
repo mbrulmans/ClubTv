@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Prix du bar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+@keyframes tick{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.tick{animation:tick 40s linear infinite}
+@media (prefers-reduced-motion: reduce){.tick{animation:none}}
+</style>
+</helmet>
+<div style="width: 1280px; height: 720px; box-sizing: border-box; display: flex; flex-direction: column; background: #F7F3F3; color: #1A1414; font-family: Manrope, sans-serif; overflow: hidden">
+  <header style="height: 96px; flex: none; display: flex; align-items: center; gap: 24px; padding: 0 32px; background: #FFFFFF; border-bottom: 4px solid {{accent}}">
+    <img src="/_blob/26c2f9186613dbb8c00bcbd39799f59c" alt="Hockey Namur" style="height: 72px; width: auto">
+    <div style="display: flex; flex-direction: column; gap: 2px; flex: 1">
+      <h1 style="margin: 0; font-size: 34px; font-weight: 800; letter-spacing: -0.5px; color: {{accent}}">Prix du bar</h1>
+      <div style="font-size: 15px; font-weight: 600; color: #5E5353">Hockey Namur · Club-house</div>
+    </div>
+    <div style="display: flex; align-items: center; gap: 12px">
+      <div style="font-size: 13px; font-weight: 600; color: #5E5353; text-align: right; line-height: 1.3">Merci à nos<br>partenaires</div>
+      <img src="/_blob/0f3d001a598350e4821b50e532b44237" alt="Belfius Namur Capitale" style="width: 150px; height: 84px; object-fit: cover; object-position: center">
+    </div>
+  </header>
+  <main style="flex: 1; min-height: 0; box-sizing: border-box; padding: 28px 32px 16px; display: flex; flex-direction: column; gap: 14px">
+    <div style="flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px">
+      <sc-for list="{{cats}}" as="cat" hint-placeholder-count="4">
+        <section style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+          <h2 style="margin: 0 0 6px; padding-bottom: 6px; font-size: 20px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: {{accent}}; border-bottom: 2px solid {{accent}}">{{cat.name}}</h2>
+          <sc-for list="{{cat.items}}" as="it" hint-placeholder-count="8">
+            <div style="display: flex; align-items: baseline; gap: 8px; font-size: 18px; line-height: 32px">
+              <span style="min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{it.name}}</span>
+              <sc-if value="{{it.hl}}" hint-placeholder-val="{{false}}">
+                <span style="flex: none; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; line-height: 18px; padding: 0 6px; border-radius: 9px; background: {{accent}}; color: #FFFFFF">{{it.hl}}</span>
+              </sc-if>
+              <span style="flex: 1"></span>
+              <span style="font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums">{{it.price}} €</span>
+            </div>
+          </sc-for>
+        </section>
+      </sc-for>
+    </div>
+    <div style="display: flex; justify-content: flex-end; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: #5E5353">
+      <span style="width: 22px; height: 6px; border-radius: 3px; background: {{accent}}"></span>
+      <span style="width: 10px; height: 6px; border-radius: 3px; background: #D6CACA"></span>
+      <span>1 / 2</span>
+    </div>
+  </main>
+  <footer style="height: 48px; flex: none; display: flex; align-items: center; background: {{accent}}; color: #FFFFFF; overflow: hidden">
+    <div style="flex: none; height: 100%; display: flex; align-items: center; padding: 0 20px; background: #1A1414; font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px">À venir</div>
+    <div style="flex: 1; overflow: hidden">
+      <div class="tick" style="display: flex; width: max-content; font-size: 18px; font-weight: 600; white-space: nowrap">
+        <span style="padding-right: 64px">Bal annuel · mercredi 14 avril 2027</span>
+        <span style="padding-right: 64px">Stage de Pâques · du 6 au 10 avril</span>
+        <span style="padding-right: 64px">Assemblée générale · 12 février, 19h30</span>
+        <span style="padding-right: 64px">Bal annuel · mercredi 14 avril 2027</span>
+        <span style="padding-right: 64px">Stage de Pâques · du 6 au 10 avril</span>
+        <span style="padding-right: 64px">Assemblée générale · 12 février, 19h30</span>
+      </div>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"accent":{"editor":"color","default":"#7C0215","options":["#7C0215","#E62A27","#1A1414"]},"$preview":{"width":1280,"height":720}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const c = (name, rows) => ({ name, items: rows.map(([n, p, hl]) => ({ name: n, price: p, hl: hl || '' })) });
+    return {
+      accent: this.props.accent ?? '#7C0215',
+      cats: [
+        c('Bières pression', [['Jupiler 25 cl','2,50'],['Jupiler 33 cl','3,20'],['Jupiler 50 cl','4,50'],['Hoegaarden 25 cl','3,00'],['Leffe Blonde 33 cl','4,00'],['Bière du moment','4,00','Nouveau']]),
+        c('Bières bouteille', [['Jupiler 0.0','2,50'],['Leffe Brune','4,00'],['Duvel','4,50'],['Chimay Bleue','5,00'],['Orval','5,00'],['Westmalle Triple','4,50'],['Kriek Lindemans','3,50'],['La Chouffe','4,50'],['Rochefort 8','5,00'],['Karmeliet Tripel','4,50']]),
+        c('Softs', [['Coca-Cola','2,50'],['Coca-Cola Zero','2,50'],['Fanta','2,50'],['Sprite','2,50'],['Ice Tea','2,50'],['Schweppes Tonic','2,80'],['Jus d’orange','2,80'],['Jus de pomme','2,80'],['Eau plate','2,00'],['Eau pétillante','2,00'],['Aquarius','3,00'],['Red Bull','3,50']]),
+        c('Vins & bulles', [['Vin blanc (verre)','4,50'],['Vin rouge (verre)','4,50'],['Rosé (verre)','4,50'],['Cava (verre)','5,50'],['Vin blanc (bout.)','22,00'],['Vin rouge (bout.)','22,00'],['Rosé (bout.)','22,00'],['Cava (bout.)','28,00'],['Spritz','8,00','Promo']])
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

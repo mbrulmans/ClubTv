@@ -1,0 +1,14 @@
+# Local build toolchain (JDK, Android SDK, Gradle cache): about 1.3 GB, never commit
+/tools/
+
+# Gradle / Android build output
+.gradle/
+build/
+local.properties
+*.apk
+*.aab
+.idea/
+*.iml
+
+# Kotlin compiler caches
+.kotlin/
