@@ -53,13 +53,9 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-// ---------------------------------------------------------------- timings (SPEC 5.1 defaults)
+// ---------------------------------------------------------------- timings (section durations come from the settings, SPEC 5.1)
 
-private const val PRICE_PAGE_MS = 10_000L
-private const val SECTION_MIN_MS = 15_000L
 private const val PHOTO_MS = 8_000L
-private const val PHOTOS_SECTION_MS = 60_000L
-private const val SPONSOR_PAGE_MS = 5_000L
 
 // ---------------------------------------------------------------- French dates
 
@@ -98,7 +94,7 @@ private fun AfterDelay(ms: Long, onDone: () -> Unit) {
 // ---------------------------------------------------------------- Prices
 
 @Composable
-fun PricesSection(categories: List<PriceCategory>, onDone: () -> Unit) {
+fun PricesSection(categories: List<PriceCategory>, pageMs: Long, onDone: () -> Unit) {
     val pages = remember(categories) { PricesLayout.pages(categories) }
     var pageIndex by remember { mutableIntStateOf(0) }
     val done by rememberUpdatedState(onDone)
@@ -106,7 +102,7 @@ fun PricesSection(categories: List<PriceCategory>, onDone: () -> Unit) {
         var i = 0
         while (i < pages.size) {
             pageIndex = i
-            delay(PRICE_PAGE_MS)
+            delay(pageMs)
             i++
         }
         done()
@@ -131,12 +127,12 @@ private fun PriceBlockView(block: PriceBlock) {
     Column {
         BasicText(
             block.title.uppercase(FR),
-            style = text(20, 800, Club.Red, spacing = 1f),
+            style = text(20, 800, Club.Primary, spacing = 1f),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(bottom = 6.dp),
         )
-        Box(Modifier.fillMaxWidth().height(2.dp).background(Club.Red))
+        Box(Modifier.fillMaxWidth().height(2.dp).background(Club.Primary))
         Spacer(Modifier.height(8.dp))
         block.items.forEach { item ->
             Row(
@@ -161,7 +157,7 @@ private fun PriceBlockView(block: PriceBlock) {
                             item.highlight.uppercase(FR),
                             style = text(10, 800, Club.White, spacing = 0.5f),
                             maxLines = 1,
-                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(Club.Red)
+                            modifier = Modifier.clip(RoundedCornerShape(9.dp)).background(Club.Primary)
                                 .padding(horizontal = 6.dp, vertical = 2.dp),
                         )
                     }
@@ -176,10 +172,10 @@ private fun PriceBlockView(block: PriceBlock) {
 
 /**
  * Matches or results, a page of whole rows at a time: as many rows as fit, never a row cut at the top or bottom.
- * Each page stays [MATCH_PAGE_MS]; the section lasts at least [SECTION_MIN_MS].
+ * Each page stays [pageMs], the duration set for the section (SPEC 5.1).
  */
 @Composable
-fun MatchesSection(matches: List<Match>, results: Boolean, onDone: () -> Unit) {
+fun MatchesSection(matches: List<Match>, results: Boolean, pageMs: Long, onDone: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp)) {
         if (!results) {
             MatchRow(
@@ -196,7 +192,7 @@ fun MatchesSection(matches: List<Match>, results: Boolean, onDone: () -> Unit) {
             var pageIndex by remember { mutableIntStateOf(0) }
             val done by rememberUpdatedState(onDone)
             LaunchedEffect(pages) {
-                val each = if (pages.size <= 1) SECTION_MIN_MS else MATCH_PAGE_MS
+                val each = pageMs
                 for (i in pages.indices) {
                     pageIndex = i
                     delay(each)
@@ -207,10 +203,11 @@ fun MatchesSection(matches: List<Match>, results: Boolean, onDone: () -> Unit) {
             Column(Modifier.fillMaxSize()) {
                 Crossfade(targetState = page, animationSpec = tween(500), modifier = Modifier.weight(1f), label = "matches") { rows ->
                     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(MATCH_GAP.dp)) {
-                        rows.forEach { m ->
-                            if (results) ResultRow(m) else MatchRow(
+                        rows.forEachIndexed { i, m ->
+                            val stripe = if (i % 2 == 0) Club.Card else Club.CardAlt
+                            if (results) ResultRow(m, stripe) else MatchRow(
                                 first = m.at.format(TIME), date = m.at.format(SHORT_DAY).capitalized(),
-                                division = m.division, home = m.home, away = m.away, last = m.field,
+                                division = m.division, home = m.home, away = m.away, last = m.field, stripe = stripe,
                             )
                         }
                     }
@@ -223,7 +220,6 @@ fun MatchesSection(matches: List<Match>, results: Boolean, onDone: () -> Unit) {
 
 private const val MATCH_ROW = 54f
 private const val MATCH_GAP = 8f
-private const val MATCH_PAGE_MS = 10_000L
 private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d MMM", FR)
 
 /** "● ━ ●   2 / 3", bottom right. */
@@ -238,7 +234,7 @@ private fun PageDots(index: Int, count: Int) {
             Box(
                 Modifier.size(if (i == index) 22.dp else 10.dp, 6.dp)
                     .clip(RoundedCornerShape(3.dp))
-                    .background(if (i == index) Club.Red else Club.Dot),
+                    .background(if (i == index) Club.Primary else Club.Dot),
             )
         }
         BasicText("${index + 1} / $count", style = text(15, 700, Club.Muted))
@@ -266,12 +262,13 @@ private fun MatchRow(
     last: String,
     homeLabel: String = "",
     awayLabel: String = "",
+    stripe: Color = Club.Card,
     header: Boolean = false,
 ) {
     val rowModifier = if (header) {
         Modifier.fillMaxWidth().padding(horizontal = 20.dp)
     } else {
-        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(Club.Card).padding(horizontal = 20.dp)
+        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(stripe).padding(horizontal = 20.dp)
     }
     val small = text(13, 800, Club.Muted, spacing = 1f)
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -289,17 +286,23 @@ private fun MatchRow(
 }
 
 @Composable
-private fun ResultRow(m: Match) {
+private fun ResultRow(m: Match, stripe: Color = Club.Card) {
     val hs = m.homeScore ?: 0
     val aws = m.awayScore ?: 0
     val ours = if (m.home.isClub) hs - aws else aws - hs
-    val (label, bg, fg) = when {
-        ours > 0 -> Triple("Victoire", Club.WinBg, Club.WinFg)
-        ours < 0 -> Triple("Défaite", Club.LossBg, Club.Red)
-        else -> Triple("Nul", Club.DrawBg, Club.DrawFg)
+    // Result icon (SPEC 4.5), from the club's side; first matching rule wins.
+    val conceded = if (m.home.isClub) aws else hs
+    val icon = when {
+        ours >= 5 -> "🔥🔥🔥"
+        ours > 0 && conceded == 0 -> "🧱"
+        ours >= 2 -> "🏆"
+        ours == 1 -> "😅"
+        ours == 0 -> "🤝"
+        ours == -1 -> "😬"
+        else -> "💪"
     }
     Row(
-        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(Club.Card).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(stripe).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
@@ -310,22 +313,18 @@ private fun ResultRow(m: Match) {
         // the dash from the left and the away score from the right.
         Box(Modifier.width(140.dp), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.width(128.dp).clip(RoundedCornerShape(8.dp)).background(Club.Ink).padding(horizontal = 12.dp, vertical = 4.dp),
+                Modifier.width(128.dp).clip(RoundedCornerShape(8.dp)).background(Club.Primary).padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 BasicText("$hs", style = text(24, 800, Club.White, align = TextAlign.End), maxLines = 1, modifier = Modifier.weight(1f))
-                BasicText("–", style = text(18, 800, Club.Soft))
+                BasicText("–", style = text(18, 800, Club.White.copy(alpha = 0.6f)))
                 BasicText("$aws", style = text(24, 800, Club.White, align = TextAlign.Start), maxLines = 1, modifier = Modifier.weight(1f))
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { TeamView(m.away, logoFirst = true) }
         Box(Modifier.width(110.dp), contentAlignment = Alignment.CenterEnd) {
-            BasicText(
-                label.uppercase(FR),
-                style = text(13, 800, fg, spacing = 0.5f),
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(bg).padding(horizontal = 10.dp, vertical = 4.dp),
-            )
+            BasicText(icon, style = text(26, 400, Club.Ink), maxLines = 1)
         }
     }
 }
@@ -348,7 +347,7 @@ private fun TeamView(team: Team, logoFirst: Boolean) {
 // ---------------------------------------------------------------- Announcements
 
 @Composable
-fun AnnouncementsSection(items: List<Announcement>, onDone: () -> Unit) {
+fun AnnouncementsSection(items: List<Announcement>, pageMs: Long, onDone: () -> Unit) {
     val pages = remember(items) { items.chunked(4) }
     var pageIndex by remember { mutableIntStateOf(0) }
     val done by rememberUpdatedState(onDone)
@@ -356,7 +355,7 @@ fun AnnouncementsSection(items: List<Announcement>, onDone: () -> Unit) {
         var i = 0
         while (i < pages.size) {
             pageIndex = i
-            delay(SECTION_MIN_MS)
+            delay(pageMs)
             i++
         }
         done()
@@ -364,13 +363,13 @@ fun AnnouncementsSection(items: List<Announcement>, onDone: () -> Unit) {
     val page = pages.getOrNull(pageIndex) ?: return
     Crossfade(targetState = page, animationSpec = tween(500), label = "announcements") { list ->
         Column(Modifier.fillMaxSize().padding(horizontal = 32.dp, vertical = 28.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            list.forEach { AnnouncementCard(it) }
+            list.forEachIndexed { i, a -> AnnouncementCard(a, if (i % 2 == 0) Club.CardAlt else Club.Card) }
         }
     }
 }
 
 @Composable
-private fun AnnouncementCard(a: Announcement) {
+private fun AnnouncementCard(a: Announcement, stripe: Color = Club.Card) {
     val today = LocalDate.now()
     val e = a.end
     val top: String
@@ -386,11 +385,11 @@ private fun AnnouncementCard(a: Announcement) {
         bottom = e.format(DateTimeFormatter.ofPattern("MMMM", FR)) + if (e.year != today.year) " ${e.year}" else ""
     }
     Row(
-        Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(12.dp)).background(Club.Card),
+        Modifier.fillMaxWidth().height(100.dp).clip(RoundedCornerShape(12.dp)).background(stripe),
         horizontalArrangement = Arrangement.spacedBy(24.dp),
     ) {
         Column(
-            Modifier.width(168.dp).fillMaxHeight().background(Club.Red),
+            Modifier.width(168.dp).fillMaxHeight().background(Club.Primary),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -404,7 +403,7 @@ private fun AnnouncementCard(a: Announcement) {
         ) {
             BasicText(a.title, style = text(28, 800, spacing = -0.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (a.description.isNotEmpty()) {
-                BasicText(a.description, style = text(19, 500, Club.DrawFg), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                BasicText(a.description, style = text(19, 500, Club.Body), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -436,21 +435,22 @@ class PhotoCursor {
 fun PhotosSection(
     photos: List<PhotoRef>,
     cursor: PhotoCursor,
+    totalMs: Long,
     sponsor: ImageBitmap?,
     ticker: Ticker?,
     onDone: () -> Unit,
 ) {
     var current by remember { mutableStateOf(cursor.next(photos)) }
-    var counter by remember { mutableStateOf("${cursor.position} / ${cursor.total}") }
     val done by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) {
-        val count = minOf(photos.size, (PHOTOS_SECTION_MS / PHOTO_MS).toInt()).coerceAtLeast(1)
+        // One photo every PHOTO_MS for the section's total time (SPEC 5.1); the last photo gets what is left. An album
+        // with fewer photos shows each one once per pass, so the section is then shorter.
+        val count = minOf(photos.size.toLong(), (totalMs + PHOTO_MS - 1) / PHOTO_MS).toInt().coerceAtLeast(1)
         repeat(count) { i ->
             if (i > 0) {
                 current = cursor.next(photos)
-                counter = "${cursor.position} / ${cursor.total}"
             }
-            delay(PHOTO_MS)
+            delay(minOf(PHOTO_MS, totalMs - i * PHOTO_MS).coerceAtLeast(1_000L))
         }
         done()
     }
@@ -463,30 +463,20 @@ fun PhotosSection(
             if (image != null) {
                 Box(Modifier.fillMaxSize()) {
                     Image(image, null, Modifier.fillMaxSize().blur(40.dp), contentScale = ContentScale.Crop)
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.35f)))
+                    Box(Modifier.fillMaxSize().background(Club.Ink.copy(alpha = 0.35f)))
                     Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 }
             }
         }
         Box(
             Modifier.fillMaxWidth().height(140.dp)
-                .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+                .background(Brush.verticalGradient(listOf(Club.Ink.copy(alpha = 0.45f), Color.Transparent))),
         )
         Box(Modifier.padding(start = 24.dp, top = 20.dp).clip(RoundedCornerShape(12.dp)).background(Club.Card).padding(horizontal = 12.dp, vertical = 8.dp)) {
             ClubBadge(72.dp)
         }
         if (sponsor != null) {
             SponsorTile(sponsor, Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = 20.dp).size(150.dp, 80.dp))
-        }
-        Row(
-            Modifier.align(Alignment.BottomStart).padding(start = 24.dp, bottom = if (ticker != null) 68.dp else 20.dp)
-                .clip(RoundedCornerShape(10.dp)).background(Club.Ink.copy(alpha = 0.72f)).padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            BasicText("PHOTOS", style = text(14, 800, Color(0xFFF2C5CB), spacing = 1f))
-            photo.albumTitle?.let { BasicText(it, style = text(18, 700, Club.White)) }
-            BasicText(counter, style = text(15, 600, Color(0xFFCDBDBE)))
         }
         if (ticker != null) {
             Box(Modifier.align(Alignment.BottomCenter)) { Footer(ticker) }
@@ -497,12 +487,12 @@ fun PhotosSection(
 // ---------------------------------------------------------------- Sponsors (full screen)
 
 @Composable
-fun SponsorsSection(logos: List<ImageBitmap>, onDone: () -> Unit) {
+fun SponsorsSection(logos: List<ImageBitmap>, pageMs: Long, onDone: () -> Unit) {
     val pages = remember(logos) { logos.chunked(6) }
     var pageIndex by remember { mutableIntStateOf(0) }
     val done by rememberUpdatedState(onDone)
     LaunchedEffect(Unit) {
-        val perPage = maxOf(SPONSOR_PAGE_MS, SECTION_MIN_MS / pages.size.coerceAtLeast(1))
+        val perPage = pageMs
         var i = 0
         while (i < pages.size) {
             pageIndex = i

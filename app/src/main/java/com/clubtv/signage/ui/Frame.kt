@@ -96,7 +96,7 @@ private fun Header(title: String, subtitle: String, sponsor: ImageBitmap?) {
         ) {
             ClubBadge(72.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                BasicText(title, style = text(34, 800, Club.Red, spacing = -0.5f), maxLines = 1)
+                BasicText(title, style = text(34, 800, Club.Primary, spacing = -0.5f), maxLines = 1)
                 BasicText(subtitle, style = text(15, 600, Club.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (sponsor != null) {
@@ -106,7 +106,7 @@ private fun Header(title: String, subtitle: String, sponsor: ImageBitmap?) {
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(4.dp).background(Club.Red))
+        Box(Modifier.fillMaxWidth().height(4.dp).background(Club.Primary))
     }
 }
 
@@ -123,7 +123,7 @@ fun SponsorTile(logo: ImageBitmap, modifier: Modifier = Modifier) {
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun Footer(ticker: Ticker) {
-    Row(Modifier.fillMaxWidth().height(48.dp).background(Club.Red), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(48.dp).background(Club.Primary), verticalAlignment = Alignment.CenterVertically) {
         ticker.label?.let { label ->
             Box(
                 Modifier.fillMaxHeight().background(Club.Ink).padding(horizontal = 20.dp),

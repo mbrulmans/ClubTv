@@ -11,6 +11,7 @@ import android.provider.Settings
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
+import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.widget.Button
@@ -19,7 +20,9 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.ComponentActivity
+import com.clubtv.signage.ui.Club
 import com.clubtv.signage.ui.Fonts
+import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.clubtv.signage.album.AlbumCache
 import com.clubtv.signage.data.Repo
@@ -39,10 +42,16 @@ import java.io.IOException
  */
 class SettingsActivity : ComponentActivity() {
 
-    private val red = Color.parseColor("#7C0215")
-    private val ink = Color.parseColor("#1A1414")
-    private val panel = Color.parseColor("#241C1D")
-    private val muted = Color.parseColor("#BFB0B1")
+    // Colours of the dark settings screen, all calculated from the club colour (Club, SPEC 6).
+    private val accent = Club.Primary.toArgb()
+    private val accentFocus = Club.PrimaryLight.toArgb()
+    private val ink = Club.Ink.toArgb()
+    private val panel = Club.Panel.toArgb()
+    private val panelField = Club.PanelField.toArgb()
+    private val panelFocus = Club.PanelFocus.toArgb()
+    private val hintColor = Club.Hint.toArgb()
+    private val notice = Club.Notice.toArgb()
+    private val muted = Club.MutedOnDark.toArgb()
     private lateinit var font: Typeface
     private lateinit var bold: Typeface
 
@@ -52,9 +61,10 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var updateRepo: EditText
     private lateinit var status: TextView
     private lateinit var scroller: ScrollView
-    private val presetButtons = mutableMapOf<Preset, Button>()
     private lateinit var cornerButton: Button
-    private var preset = Preset.ALL
+    private val sectionLines = mutableMapOf<Section, Pair<TextView, TextView>>()
+    private val checked = mutableSetOf<Section>()
+    private val seconds = mutableMapOf<Section, Int>()
     private var corner = true
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -63,7 +73,8 @@ class SettingsActivity : ComponentActivity() {
         font = Fonts.typeface(500)
         bold = Fonts.typeface(800)
         val config = Prefs(this).load()
-        preset = config.preset
+        checked += config.sections
+        Section.entries.forEach { seconds[it] = config.seconds(it) }
         corner = config.sponsorsCorner
 
         val column = LinearLayout(this).apply {
@@ -89,17 +100,8 @@ class SettingsActivity : ComponentActivity() {
         }
 
         column.addView(caption("Sections affichées"))
-        // One option per line: side by side, the last one was squeezed unreadable.
-        Preset.entries.forEach { p ->
-            val b = button(p.label) { preset = p; refreshToggles() }.apply {
-                gravity = Gravity.CENTER_VERTICAL or Gravity.START
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
-                ).apply { bottomMargin = dp(8) }
-            }
-            presetButtons[p] = b
-            column.addView(b)
-        }
+        column.addView(label("OK : afficher ou non · ← → : durée", 14f, muted).apply { setPadding(0, 0, 0, dp(8)) })
+        Section.entries.forEach { column.addView(sectionLine(it)) }
 
         column.addView(caption("Logos sponsors dans le coin"))
         cornerButton = button("") { corner = !corner; refreshToggles() }
@@ -109,7 +111,7 @@ class SettingsActivity : ComponentActivity() {
         updateRepo = field(column, "Dépôt GitHub des mises à jour", "ex. mbrulmans/ClubTv (vide = pas de mises à jour)", config.updateRepo)
         column.addView(label(updateLine(), 14f, muted).apply { setPadding(0, dp(6), 0, 0) })
         if (!packageManager.canRequestPackageInstalls()) {
-            column.addView(label("Les mises à jour automatiques demandent une autorisation Android, à donner une fois :", 14f, Color.parseColor("#F2B66B")).apply { setPadding(0, dp(8), 0, dp(6)) })
+            column.addView(label("Les mises à jour automatiques demandent une autorisation Android, à donner une fois :", 14f, notice).apply { setPadding(0, dp(8), 0, dp(6)) })
             column.addView(row().apply {
                 addView(button("Autoriser les mises à jour") {
                     startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
@@ -138,20 +140,62 @@ class SettingsActivity : ComponentActivity() {
         (if (firstLaunch) sourcesSheet else tvName).requestFocus()
     }
 
+    /**
+     * One focusable line per section (SPEC 5.1): OK checks or unchecks it, left/right change its duration in steps
+     * of [Section.STEP_SECONDS]. A single focus stop per line keeps the remote navigation to plain up/down.
+     */
+    private fun sectionLine(section: Section): View {
+        val name = label("", 17f, Color.WHITE, bold = true)
+        val duration = label("", 17f, Color.WHITE).apply { gravity = Gravity.END }
+        sectionLines[section] = name to duration
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            isFocusable = true
+            isClickable = true
+            background = frame(panel, panelFocus)
+            setPadding(dp(20), dp(10), dp(20), dp(10))
+            addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+            addView(duration, LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT))
+            setOnClickListener {
+                if (!checked.remove(section)) checked += section
+                refreshToggles()
+            }
+            setOnKeyListener { _, keyCode, event ->
+                val step = when (keyCode) {
+                    KeyEvent.KEYCODE_DPAD_LEFT -> -Section.STEP_SECONDS
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> Section.STEP_SECONDS
+                    else -> return@setOnKeyListener false
+                }
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    seconds[section] = (seconds.getValue(section) + step).coerceIn(section.minSeconds, section.maxSeconds)
+                    refreshToggles()
+                }
+                true
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT,
+            ).apply { bottomMargin = dp(8) }
+        }
+    }
+
     private fun refreshToggles() {
-        presetButtons.forEach { (p, b) ->
-            b.text = (if (p == preset) "● " else "") + p.label + "  (" + p.sections.joinToString(", ") { name(it) } + ")"
+        sectionLines.forEach { (section, views) ->
+            val on = section in checked
+            val (name, duration) = views
+            name.text = (if (on) "☑  " else "☐  ") + section.label
+            name.setTextColor(if (on) Color.WHITE else muted)
+            duration.text = "‹  ${durationText(seconds.getValue(section))} " + (if (section.perPage) "par page" else "au total") + "  ›"
+            // The duration is kept for an unchecked section, but greyed out (SPEC 5.1).
+            duration.setTextColor(if (on) Color.WHITE else hintColor)
         }
         cornerButton.text = if (corner) "● Activés" else "Désactivés"
     }
 
-    private fun name(s: Section) = when (s) {
-        Section.PRICES -> "Prix"
-        Section.MATCHES -> "Matchs"
-        Section.RESULTS -> "Résultats"
-        Section.ANNOUNCEMENTS -> "Annonces"
-        Section.PHOTOS -> "Photos"
-        Section.SPONSORS -> "Sponsors"
+    private fun durationText(s: Int) = when {
+        s < 60 -> "$s s"
+        s % 60 == 0 -> "${s / 60} min"
+        else -> "${s / 60} min ${s % 60} s"
     }
 
     /** Reads the form; returns null and explains in [status] when a value is wrong. */
@@ -163,10 +207,12 @@ class SettingsActivity : ComponentActivity() {
             ?: return fail("Nombre de jours : entre 1 et 30")
         val repo = Updater.normalizeRepo(updateRepo.text.toString())
             ?: return fail("Dépôt GitHub : écrire « propriétaire/dépôt » ou le lien github.com")
+        if (checked.isEmpty()) return fail("Sections affichées : cochez au moins une section")
         return Config(
             tvName = tvName.text.toString().trim().ifEmpty { "TV Club-house" },
             sourcesSheet = sources,
-            preset = preset,
+            sections = checked.toSet(),
+            durations = seconds.toMap(),
             matchDays = days,
             sponsorsCorner = corner,
             updateRepo = repo,
@@ -178,7 +224,7 @@ class SettingsActivity : ComponentActivity() {
             (Updater.lastStatus(this) ?: "pas encore (2 min après le démarrage, puis chaque nuit à 4 h)")
 
     private fun fail(message: String): Config? {
-        status.setTextColor(Color.parseColor("#F2B66B"))
+        status.setTextColor(notice)
         status.text = message
         return null
     }
@@ -282,10 +328,10 @@ class SettingsActivity : ComponentActivity() {
             setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_NEXT
             setTextColor(Color.WHITE)
-            setHintTextColor(Color.parseColor("#7D6E6F"))
+            setHintTextColor(hintColor)
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
             typeface = font
-            background = frame(panel, Color.parseColor("#33282A"))
+            background = frame(panel, panelField)
             setPadding(dp(14), dp(10), dp(14), dp(10))
         }
         parent.addView(edit, LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT))
@@ -298,7 +344,7 @@ class SettingsActivity : ComponentActivity() {
         setTextColor(Color.WHITE)
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
         typeface = this@SettingsActivity.bold
-        background = frame(if (primary) red else panel, if (primary) Color.parseColor("#A3172C") else Color.parseColor("#4A3D3E"))
+        background = frame(if (primary) accent else panel, if (primary) accentFocus else panelFocus)
         setPadding(dp(20), dp(8), dp(20), dp(8))
         gravity = Gravity.CENTER
         setOnClickListener { onClick() }

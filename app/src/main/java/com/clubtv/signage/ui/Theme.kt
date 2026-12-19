@@ -22,21 +22,67 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** Club colours (SPEC 6). All colours of the app are defined here. */
+/**
+ * Club colours (SPEC 6). The app uses **one** club colour, [base]; every other colour is calculated from it: same
+ * hue, chosen saturation and lightness. The tinted greys (text, background, rows) take the club's hue at low
+ * saturation, so they match any club colour. Pure white is the only colour not taken from the club colour.
+ * The lightness and saturation values below reproduce the original Hockey Namur palette from #7C0215.
+ */
 object Club {
-    val Red = Color(0xFF7C0215)
-    val Ink = Color(0xFF1A1414)
-    val Muted = Color(0xFF5E5353)
-    val Soft = Color(0xFF8A7C7C)
-    val Background = Color(0xFFF7F3F3)
-    val Card = Color(0xFFFFFFFF)
-    val Dot = Color(0xFFD6CACA)
-    val White = Color(0xFFFFFFFF)
-    val WinBg = Color(0xFFE3F1E6)
-    val WinFg = Color(0xFF1E5A2E)
-    val DrawBg = Color(0xFFECE6E6)
-    val DrawFg = Color(0xFF4A3F3F)
-    val LossBg = Color(0xFFF6E0E2)
+    /** The club colour: the only colour to change for another club. */
+    val base = Color(0xFF7C0215)
+
+    private val hsl = Hsl.of(base)
+    /** Greys follow the club colour; a grey club colour gives plain greys. */
+    private val tint = (hsl.s * 2f).coerceAtMost(1f)
+    private fun shade(saturation: Float, lightness: Float) = Hsl(hsl.h, saturation * tint, lightness).toColor()
+
+    // Club colour and its lighter version (focused button in the settings).
+    val Primary = base
+    val PrimaryLight = Hsl(hsl.h, hsl.s * 0.78f, (hsl.l + 0.12f).coerceAtMost(0.9f)).toColor()
+
+    // Light screens (signage), darkest to lightest.
+    val Ink = shade(0.13f, 0.09f)
+    val Body = shade(0.08f, 0.27f)
+    val Muted = shade(0.06f, 0.35f)
+    val Soft = shade(0.056f, 0.51f)
+    val Dot = shade(0.13f, 0.82f)
+    /** Alternate rows: dark enough to show on low-contrast TVs. */
+    val CardAlt = shade(0.20f, 0.89f)
+    val Background = shade(0.20f, 0.96f)
+    val Card = Color.White
+    val White = Color.White
+
+    // Dark settings screen.
+    val Panel = shade(0.125f, 0.125f)
+    val PanelField = shade(0.12f, 0.18f)
+    val PanelFocus = shade(0.10f, 0.27f)
+    val Hint = shade(0.064f, 0.46f)
+    val MutedOnDark = shade(0.105f, 0.72f)
+    /** Messages that need attention in the settings (missing permission, wrong value). */
+    val Notice = Hsl(hsl.h, 0.85f, 0.75f).toColor()
+}
+
+/** A colour as hue (0–360), saturation and lightness (0–1), to derive the palette from the club colour. */
+data class Hsl(val h: Float, val s: Float, val l: Float) {
+    fun toColor(): Color = Color.hsl(((h % 360f) + 360f) % 360f, s.coerceIn(0f, 1f), l.coerceIn(0f, 1f))
+
+    companion object {
+        fun of(color: Color): Hsl {
+            val r = color.red; val g = color.green; val b = color.blue
+            val max = maxOf(r, g, b); val min = minOf(r, g, b)
+            val l = (max + min) / 2f
+            val d = max - min
+            if (d == 0f) return Hsl(0f, 0f, l)
+            val s = d / (1f - kotlin.math.abs(2f * l - 1f))
+            val h = when (max) {
+                r -> 60f * (((g - b) / d) % 6f)
+                g -> 60f * ((b - r) / d + 2f)
+                else -> 60f * ((r - g) / d + 4f)
+            }
+            return Hsl(h, s, l)
+        }
+    }
 }
 
 /**

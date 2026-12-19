@@ -1,5 +1,7 @@
 package com.clubtv.signage.data
 
+import com.clubtv.signage.ui.Club
+import androidx.compose.ui.graphics.toArgb
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
@@ -10,7 +12,7 @@ import java.time.LocalTime
  */
 object SampleMatches {
 
-    private val CLUB = Team("Hockey Namur", 0xFF7C0215, "HN", isClub = true)
+    private val CLUB = Team("Hockey Namur", Club.base.toArgb().toLong() and 0xFFFFFFFFL, "HN", isClub = true)
     private val OPPONENTS = listOf(
         Team("Adversaire A", 0xFF2F5D8C, "AA", false),
         Team("Adversaire B", 0xFF3E7A4F, "AB", false),
@@ -28,9 +30,34 @@ object SampleMatches {
     fun schedule(days: Int, today: LocalDate = LocalDate.now()): List<Match> =
         (0 until days).flatMap { gamesOn(today.plusDays(it.toLong()), played = false) }
 
-    /** Results of the last [days] days, most recent first. */
-    fun results(days: Int, today: LocalDate = LocalDate.now()): List<Match> =
-        (1..days).flatMap { gamesOn(today.minusDays(it.toLong()), played = true) }
+    /** Sample results: one per result icon, ignoring [days] (real data comes from the federation, SPEC 4.5). */
+    fun results(days: Int, today: LocalDate = LocalDate.now()): List<Match> {
+        // One match per result icon (SPEC 4.5), home and away, so every case shows. Club score first in the comment.
+        data class Case(val clubHome: Boolean, val home: Int, val away: Int)
+        val cases = listOf(
+            Case(true, 7, 1),  // 7-1 big win: 🔥🔥🔥
+            Case(false, 0, 3), // 3-0 clean-sheet win (away): 🧱
+            Case(true, 4, 2),  // 4-2 win: 🏆
+            Case(false, 1, 2), // 2-1 narrow win (away): 😅
+            Case(true, 2, 2),  // 2-2 draw: 🤝
+            Case(false, 0, 0), // 0-0 draw: 🤝
+            Case(true, 1, 2),  // 1-2 narrow loss: 😬
+            Case(false, 4, 0), // 0-4 loss (away): 💪
+        )
+        val d = today.minusDays(1)
+        return cases.mapIndexed { i, c ->
+            val opponent = OPPONENTS[i % OPPONENTS.size]
+            Match(
+                at = d.atTime(LocalTime.of(21 - i, 0)),
+                division = SATURDAY[i % SATURDAY.size].second,
+                home = if (c.clubHome) CLUB else opponent,
+                away = if (c.clubHome) opponent else CLUB,
+                field = if (c.clubHome) "Terrain 1" else "Extérieur",
+                homeScore = c.home,
+                awayScore = c.away,
+            )
+        }
+    }
 
     private fun gamesOn(date: LocalDate, played: Boolean): List<Match> {
         val slots = when (date.dayOfWeek) {

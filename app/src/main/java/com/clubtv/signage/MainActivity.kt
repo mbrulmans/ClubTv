@@ -6,6 +6,8 @@ import android.view.KeyEvent
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import android.graphics.drawable.ColorDrawable
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -24,6 +26,7 @@ import com.clubtv.signage.data.RepoState
 import com.clubtv.signage.update.Updater
 import com.clubtv.signage.data.SampleMatches
 import com.clubtv.signage.ui.AnnouncementsSection
+import com.clubtv.signage.ui.Club
 import com.clubtv.signage.ui.DesignCanvas
 import com.clubtv.signage.ui.Fonts
 import com.clubtv.signage.ui.Framed
@@ -60,6 +63,7 @@ class MainActivity : ComponentActivity() {
         Fonts.init(this)
         Repo.start(this)
         Updater.start(this)
+        window.setBackgroundDrawable(ColorDrawable(Club.Background.toArgb()))
         setContent { DesignCanvas { SignageApp(nav) } }
         // First launch (SPEC 11): nothing works before the central sources sheet is entered.
         if (savedInstanceState == null && Prefs(this).load().sourcesSheet.isBlank()) {
@@ -120,7 +124,7 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val schedule = remember(days, today) { SampleMatches.schedule(days, today).sortedBy { it.at } }
     val results = remember(days, today) { SampleMatches.results(days, today).sortedByDescending { it.at } }
 
-    val available = cfg.preset.sections.filter { section ->
+    val available = Section.entries.filter { it in cfg.sections }.filter { section ->
         when (section) {
             Section.PRICES -> prices.isNotEmpty()
             Section.MATCHES -> schedule.isNotEmpty()
@@ -181,27 +185,27 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     key(token) {
         val onDone = { advance(1) }
         when (section) {
-            Section.PHOTOS -> PhotosSection(photos, cursor, sponsor, schedule.nextTicker() ?: upcoming, onDone)
+            Section.PHOTOS -> PhotosSection(photos, cursor, cfg.millis(Section.PHOTOS), sponsor, schedule.nextTicker() ?: upcoming, onDone)
             Section.PRICES -> Framed("Prix du bar", "Hockey Namur · Club-house", sponsor, upcoming ?: latest) {
-                PricesSection(prices, onDone)
+                PricesSection(prices, cfg.millis(Section.PRICES), onDone)
             }
             Section.MATCHES -> Framed(
                 "Prochains matchs",
                 dateRange(today, today.plusDays(days - 1L)) + " · $days jours",
                 sponsor,
                 upcoming ?: latest,
-            ) { MatchesSection(schedule, results = false, onDone = onDone) }
+            ) { MatchesSection(schedule, results = false, pageMs = cfg.millis(Section.MATCHES), onDone = onDone) }
             Section.RESULTS -> Framed(
                 "Résultats",
                 dateRange(today.minusDays(days.toLong()), today.minusDays(1)) + " · $days derniers jours",
                 sponsor,
                 upcoming ?: latest,
-            ) { MatchesSection(results, results = true, onDone = onDone) }
+            ) { MatchesSection(results, results = true, pageMs = cfg.millis(Section.RESULTS), onDone = onDone) }
             Section.ANNOUNCEMENTS -> Framed("Annonces", "La vie du club · à ne pas manquer", sponsor, latest ?: upcoming) {
-                AnnouncementsSection(announcements, onDone)
+                AnnouncementsSection(announcements, cfg.millis(Section.ANNOUNCEMENTS), onDone)
             }
             Section.SPONSORS -> Framed("Nos partenaires", "Merci pour votre soutien", null, upcoming ?: latest) {
-                SponsorsSection(sponsors, onDone)
+                SponsorsSection(sponsors, cfg.millis(Section.SPONSORS), onDone)
             }
         }
     }

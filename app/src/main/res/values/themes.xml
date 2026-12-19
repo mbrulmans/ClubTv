@@ -5,6 +5,7 @@
     </style>
     <style name="AppTheme.Fullscreen">
         <item name="android:windowFullscreen">true</item>
-        <item name="android:windowBackground">#F7F3F3</item>
+        <!-- Neutral until the app sets the background calculated from the club colour (MainActivity). -->
+        <item name="android:windowBackground">@android:color/white</item>
     </style>
 </resources>

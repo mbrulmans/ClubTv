@@ -182,6 +182,31 @@ fetched from the federation's data (rather than typing an identifier). The selec
 | Away team name and club logo | |
 | Score | |
 
+**Result icon** (**Decided**, 2026-12-19): next to the score, an icon that depends on the score from the club's
+side, instead of the plain "Victoire / Défaite / Nul" label. Rules are checked in order and the first match wins:
+
+| Situation | Rule | Icon |
+|---|---|---|
+| Big win | won by 5 goals or more | 🔥🔥🔥 (three flames) |
+| Clean-sheet win | won without conceding a goal | 🧱 |
+| Win | won by 2 to 4 | 🏆 |
+| Narrow win | won by 1 | 😅 |
+| Draw | any draw, 0-0 included | 🤝 |
+| Narrow loss | lost by 1 | 😬 |
+| Loss | lost by 2 or more | 💪 |
+
+- A 6-0 win shows 🔥🔥🔥: a big win takes priority over a clean sheet. (**Decided**)
+- The icon is shown on its own at the end of the row, with no text and no coloured chip behind it. The win/draw/loss chip
+  colours are dropped. (**Decided**, 2026-12-19, after the test on the TV)
+- The thresholds (5 goals for a big win) are easy to change. (**Proposed**)
+- All seven icons, the three flames included, render correctly on the Q20 at their real size. (**Decided**, tested
+  2026-12-19)
+- Rows alternate between white and a light tint (`#E9DEDE`), so the rows also stand out on TVs with less contrast.
+  (**Decided**, 2026-12-19; in v0.2.4.) The announcement cards alternate the same way, starting with the tint, so a single
+  announcement also stands out.
+- The sample results (until the federation data is connected) hold one match per icon, home and away.
+  (**Decided**, 2026-12-19)
+
 **Matches (schedule) section** shows, for each match (**Decided**):
 
 | Field | Note |
@@ -309,7 +334,7 @@ Proposed rules:
 - Photos section: one photo every 8 seconds within the section's duration, continuing where it stopped on the next
   pass. (**Decided**)
 
-Default durations, changeable per TV (**Decided**):
+Default durations, changeable per TV (**Decided**; replaced on 2026-12-19 by "Duration per section" below):
 
 | Section | Default duration |
 |---|---|
@@ -322,6 +347,44 @@ Default durations, changeable per TV (**Decided**):
 
 Content refresh (**Decided**): sheet re-read every 5 minutes, albums checked every 30 minutes.
 - The **order of the sections** is chosen per TV in the settings. (**Decided**)
+
+**Choosing the sections** (**Decided**, 2026-12-19): the settings show **one checkbox per section**, replacing the
+three presets (Tout / Bar / Hall) of v0.2:
+
+- Prix du bar (prices)
+- Prochains matchs (schedule)
+- Résultats (results)
+- Annonces (announcements)
+- Photos
+- Nos partenaires (sponsors, full-screen section)
+
+Rules:
+
+- A new TV starts with every box checked. (**Decided**, built in v0.2.4)
+- At least one box must stay checked; saving with none checked is refused with a message. (**Decided**, built in v0.2.4)
+- A TV updated from v0.2 keeps what it showed: Tout → all checked; Bar → prices, photos, sponsors; Hall → schedule,
+  results, announcements, photos, sponsors. (**Decided**, built in v0.2.4)
+- The sections keep their fixed order for now; choosing the order (below) comes later. (**Decided**, built in v0.2.4)
+- "Sponsors in corner" stays a separate switch: it is not a section. (**Decided**)
+
+**Duration per section** (**Decided**, 2026-12-19): next to each checkbox, the settings show the section's duration,
+changed with the remote's left/right keys in steps of 5 s. The number means what fits the section:
+
+| Section | The setting is | Default | Range |
+|---|---|---|---|
+| Prix du bar | seconds per page | 10 s | 5–120 s |
+| Prochains matchs | seconds per page | 10 s | 5–120 s |
+| Résultats | seconds per page | 10 s | 5–120 s |
+| Annonces | seconds per page | 15 s | 5–120 s |
+| Photos | total time of the section (one photo every 8 s) | 60 s | 10–600 s |
+| Nos partenaires | seconds per page of logos | 5 s | 5–120 s |
+
+- Every page of a paged section is shown once in each pass, so a long list takes longer (pages × duration). (**Decided**, built in v0.2.4)
+- The fixed 15 s minimum of v0.2 is dropped: a section of one page stays exactly its duration. (**Decided**, built in v0.2.4)
+- The duration is kept when a box is unchecked, and greyed out until it is checked again. (**Decided**, built in v0.2.4)
+- The photo interval (8 s) stays fixed. (**Decided**, built in v0.2.4)
+- Photos: each photo is shown once per pass; an album with fewer photos than fit in the total time makes the
+  section shorter. (**Decided**, built in v0.2.4)
 
 ### 5.2 Permanent areas (Decided in principle, content later)
 
@@ -387,6 +450,58 @@ Still to obtain (Q6):
 - A white (single-colour) version of the badge for dark backgrounds.
 - Proposed: wins highlighted in the club colour in the results panel.
 
+**One club colour, everything else calculated** (**Decided**, 2026-12-19; built in v0.2.4): to share the app with other
+clubs, each with its own colour, the app is built on **a single club colour** (`Club.base` in `ui/Theme.kt`). Every
+other colour is calculated from it:
+
+- It keeps the club colour's **hue** and sets its own saturation and lightness. The values reproduce the original
+  Hockey Namur palette from `#7C0215`.
+- Light screens: text (`Ink`, `Body`, `Muted`, `Soft`), page background, alternate rows, page dots.
+- Dark settings screen: panels, focus, hints, notices.
+- Overlays on photos: the darkest shade (`Ink`), see-through.
+- The greys are tinted with the club's hue, so they match any colour; a grey club colour gives plain greys.
+- Pure white (cards, text on the club colour) is the only colour not taken from the club colour.
+- Exceptions, not calculated: the launcher banner (`res/drawable/banner.xml`, a fixed file shown by Android) and the
+  logo image. Both change with the club's own logo. The sample opponents keep their own colours (other clubs).
+- How another club sets its colour (built-in value, a setting or the central sheet) is to be decided. Candidate to
+  test: `#00263e` (dark navy). (**Open**)
+
+
+### 6.1 Club identity outside the app (Proposed, 2026-12-19; postponed until another club asks)
+
+Goal: **one APK for every club**. The club's name, colour and logo are read at runtime instead of being built into the
+app, so a new club needs no recompiling and all clubs share the same GitHub updates.
+
+**Where they are stored** (**Proposed**): in the **central sources sheet** (7.1), as three more row types, rather
+than in each TV's settings. One club = one central sheet, so every TV of the club gets the same identity, and it is
+changed once for all TVs, from a computer rather than with the remote.
+
+| type | link | Example |
+|---|---|---|
+| `club` | the club's name | Hockey Namur |
+| `colour` | the club colour, hex | #7C0215 |
+| `logo` | share link of a Google Photos album holding the logo (first image used) | https://photos.app.goo.gl/… |
+
+The other way, entering them in each TV's settings, would be typed with the remote on every TV and could differ
+between TVs of the same club.
+
+Rules (**Proposed**):
+
+- Every other colour is calculated from `colour` (built in v0.2.4, section 6).
+- The logo is downloaded once and kept on the TV, like the albums; the app sizes it itself (`Images.shrinkLogo`).
+  It is checked again when the central sheet changes.
+- The TV keeps the last identity received, so it shows correctly without internet.
+- Missing or wrong value: the app uses a neutral built-in identity (name "Club TV", a neutral colour, no logo)
+  and the check button in the settings says which row is wrong.
+- The launcher banner (Android TV home screen tile) stays in the app: it becomes a generic "Club TV" banner.
+- The "Hockey Namur" logo and colour are removed from the app; Hockey Namur's central sheet gets the three rows.
+
+To check before building (**Open**):
+
+- Google Photos may not keep a logo's **transparent background** (it can serve images as JPEG). On the white header
+  and the white corner tile this does not show; on the coloured waiting screen it would show a white box. To be
+  tested with the Hockey Namur logo. Fallback: a direct link to a PNG file (e.g. from the club's website).
+- Name of the row types: French (`club`, `couleur`, `logo`) and English accepted, as for the other types.
 ## 7. Settings (Decided: all settings are entered on the TV)
 
 Each TV has its own settings, entered with the remote (**Decided**). The only exception is the list of data sources,
@@ -405,7 +520,7 @@ Content:
 | Club | Chosen from the list of clubs fetched from the federation's data | **Decided** |
 | Match window (days) | Number of days covered by Results (past) and Schedule (future); default 6 | **Decided** |
 | Sponsors in corner | Corner rotation of sponsor logos on/off | **Decided** |
-| Rotation | For each section: included yes/no, display duration | **Decided** |
+| Rotation | For each section: included yes/no (one checkbox per section, see 5.1), display duration | **Decided**; checkboxes replace the v0.2 presets (2026-12-19) |
 | Section order | Order of the sections in the rotation (move up/down) | **Decided** |
 | Update repository | GitHub repository whose releases the TV updates from automatically; pre-filled, empty = no updates (section 11) | **Decided** |
 | Check button | Reads the album/sheet and shows its name and number of items before saving | **Proposed** |
@@ -592,6 +707,13 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | 2026-12-19 | Central sources sheet (7.1): entered in the TV settings; lists the prices, announcements, photos and sponsors links (type, link, note); no per-TV column. TVs sharing a central sheet share their sources; display options stay in each TV's settings. |
 | 2026-12-19 | Updates: automatic self-update from the GitHub repository set in the TV settings (pre-filled with mbrulmans/ClubTv); the code repository is public. First launch asks for the central sources sheet URL; app installed over adb (not on the Play Store). |
 | 2026-12-19 | Sorting: schedule soonest first (same time: any order); results newest first, also within a day. |
+| 2026-12-19 | Match and result rows alternate white / light tint, so they stand out on low-contrast TVs (v0.2.4). |
+| 2026-12-19 | Results: icon depending on the score (🔥🔥🔥 big win, 🧱 clean sheet, 🏆 win, 😅 narrow win, 🤝 draw, 😬 narrow loss, 💪 loss) instead of the text label and its coloured chip; tested on the Q20 and built (v0.2.4). |
+| 2026-12-19 | Settings: one checkbox per section (prices, schedule, results, announcements, photos, sponsors) replaces the three presets; each section has its own duration (per page, or total for photos). |
+| 2026-12-19 | Photos: no caption in the bottom-left corner (the "PHOTOS" label, album name and photo counter are removed). |
+| 2026-12-19 | Colours: a single club colour (`Club.base`); every other colour is calculated from it (same hue), so another club only changes that one colour. |
+| 2026-12-19 | Results: the score box takes the club colour (was the darkest text colour). Tested with `#00263e` on the bar box. |
+| 2026-12-19 | Club identity (name, colour, logo) read from the central sheet (6.1): proposed, postponed until another club asks for the app. |
 | 2026-12-17 | Match data read with the public requests behind hockey.be's competition pages (no club key). Club chosen from a list in the settings. Results: date/time, division, both teams with logos, score. Schedule: date/time, division, both teams with logos, field. |
 
 ---

@@ -89,7 +89,7 @@ Anyone holding the remote can open the settings, so keep the remote out of reach
 |---|---|
 | Nom de cette TV | A name for this TV, e.g. "TV Bar". Shown at the top of the settings. |
 | Feuille centrale des sources | The link (or ID) of the central sources sheet (section 3). Required. |
-| Sections affichées | Which screens this TV shows: **Tout** (everything), **Bar** (prices, photos, sponsors) or **Hall** (matches, results, photos, announcements, sponsors). |
+| Sections affichées | One line per screen (Prix du bar, Prochains matchs, Résultats, Annonces, Photos, Nos partenaires). **OK** checks or unchecks the screen; **← →** change its duration in steps of 5 s (see section 7). At least one screen must stay checked. An unchecked screen keeps its duration, greyed out. |
 | Matchs et résultats : nombre de jours | How many days of matches (ahead) and results (back) to show. Default 6, from 1 to 30. |
 | Logos sponsors dans le coin | Shows the sponsor logos in the top-right corner, one every 8 seconds. |
 | Dépôt GitHub des mises à jour | Where the app looks for new versions, e.g. `mbrulmans/ClubTv`. Leave empty to turn updates off. |
@@ -271,21 +271,44 @@ your private view of the album and the TV can't open it. **Vérifier les sources
 
 ## 7. What the TV shows, and for how long
 
-The TV goes through the screens chosen in its settings, one after the other, then starts again.
+The TV goes through the screens checked in its settings, in the order below, one after the other, then starts again.
+Each screen's duration is set in the settings: for most screens it is the time **per page**, and a screen shows
+all its pages once in each pass, so a long list stays longer. For photos it is the **total** time of the screen.
 
-| Screen | Content | Time on screen |
-|---|---|---|
-| Prix du bar | The prices sheet, by category, in columns | 10 s per page |
-| Prochains matchs | The club's matches for the coming days | 10 s per page of matches; at least 15 s |
-| Résultats | The club's results for the past days | 10 s per page of results; at least 15 s |
-| Annonces | Current and upcoming announcements | 15 s per page of 4 |
-| Photos | Event photos, in full screen | 8 s per photo, up to 60 s |
-| Nos partenaires | All the sponsor logos | 5 s per page of 6; at least 15 s |
+| Screen | Content | Duration setting | Default | Range |
+|---|---|---|---|---|
+| Prix du bar | The prices sheet, by category, in columns | per page | 10 s | 5–120 s |
+| Prochains matchs | The club's matches for the coming days | per page of matches | 10 s | 5–120 s |
+| Résultats | The club's results for the past days | per page of results | 10 s | 5–120 s |
+| Annonces | Current and upcoming announcements (4 per page) | per page | 15 s | 5–120 s |
+| Photos | Event photos, in full screen, one every 8 s | total | 60 s | 10–600 s |
+| Nos partenaires | All the sponsor logos (6 per page) | per page | 5 s | 5–120 s |
 
 - A screen with nothing to show (no announcements, no photos, ...) is skipped.
+- Photos: each photo is shown once per pass. An album with fewer photos than fit in the total time makes the screen
+  shorter (e.g. 3 photos = 24 s).
 - **Top-left:** the club logo. **Top-right:** the sponsor logo rotation (when turned on).
 - **Bottom line:** a scrolling line with the announcements, or the latest results or next matches.
 - If the internet connection drops, the TV keeps showing the last content it received.
+
+### Result icons
+
+Each result shows an icon at the end of the row instead of "won / lost / drawn". The icon depends on the score,
+always from the club's side, whether the club played at home or away. The rules are checked from the top of the
+list down, and the first one that applies decides the icon:
+
+| Result | Rule | Icon | Example |
+|---|---|---|---|
+| Big win | won by 5 goals or more | 🔥🔥🔥 | 7-1 |
+| Clean-sheet win | won without conceding a goal | 🧱 | 3-0 |
+| Win | won by 2 to 4 goals | 🏆 | 4-2 |
+| Narrow win | won by 1 goal | 😅 | 2-1 |
+| Draw | any draw, 0-0 included | 🤝 | 2-2, 0-0 |
+| Narrow loss | lost by 1 goal | 😬 | 1-2 |
+| Loss | lost by 2 goals or more | 💪 | 0-4 |
+
+Because the list is checked from the top, a win by 5 or more always shows 🔥🔥🔥, even if the club conceded no goal
+(6-0 shows 🔥🔥🔥, not 🧱). A clean-sheet win by 1 to 4 goals shows 🧱 (1-0 and 4-0 both show 🧱).
 
 ---
 
