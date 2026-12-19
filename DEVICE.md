@@ -56,3 +56,16 @@ Portable toolchain in `tools\` (excluded from version control, about 1.3 GB):
 
 Set up a PowerShell session with `. .\env.ps1` (sets JAVA_HOME, ANDROID_HOME, GRADLE_USER_HOME and PATH, including adb).
 Note: cmdline-tools 24 takes SDK packages as paths, e.g. `sdkmanager --sdk_root=... platforms/android-34`.
+
+## Home screen and start-up (tested 2026-12-19)
+
+- Home apps found on the box: the Google TV launcher (`com.google.android.apps.tv.launcherx`, the default), the
+  older `com.google.android.tvlauncher`, Qstartech's `com.qstar.atvlauncher`, setup recovery, and the settings
+  fallback.
+- **Another app cannot replace the home screen.** `cmd package set-home-activity` answers "Success", and
+  `cmd role add-role-holder android.app.role.HOME` makes Android list the app as home holder, yet the Home key and
+  the start-up still open the Google TV launcher. The role was given back to `launcherx` after the test.
+- **Start on boot works.** A receiver for `BOOT_COMPLETED` can open an activity, thanks to the "display over other
+  apps" app-op (`SYSTEM_ALERT_WINDOW`). The broadcast arrives late: Club TV came up about 2 minutes after the
+  restart, with the Google TV home screen showing until then. The app must have been opened once since its install
+  (Android does not send the broadcast to an app that was never started).

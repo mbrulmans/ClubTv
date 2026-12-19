@@ -58,7 +58,7 @@ The app isn't on the Google Play Store, so it is installed once by someone with 
    adb install -r -i com.clubtv.signage club-tv.apk
    ```
 
-3. Allow the app to update itself and to come back on screen after an update. With adb (see the
+3. Allow the app to update itself, and to come back on screen after an update and when the box starts. With adb (see the
    [developer guide](developer-guide.md#8-setting-up-a-new-tv-box)):
 
    ```
@@ -70,6 +70,8 @@ The app isn't on the Google Play Store, so it is installed once by someone with 
    turn on **Club TV**.
 4. Launch **Club TV** from the box's app list. On first launch it opens the settings and asks for the
    **central sources sheet** (section 3). The screens start once that sheet has been entered and can be read.
+   From then on, the app opens by itself when the box starts, about 2 minutes after power-on (the Google TV home
+   screen shows until then). It must have been opened once after being installed.
 5. When setup is complete, turn network debugging off again.
 
 ---
@@ -321,5 +323,5 @@ Because the list is checked from the top, a win by 5 or more always shows ðŸ”¥ðŸ
 | An item or announcement is missing | A required column is empty in that row, or a column name in the first row is misspelled. |
 | An announcement doesn't show | Its date is past, or the date isn't written as `dd/mm/yyyy` (check the sheet's locale). |
 | New photos don't appear | Albums are checked every 30 minutes. Check the photo is in the album linked in the central sheet. |
-| The TV shows the Google TV home screen | The app was closed (Back key or restart). Start **Club TV** from the app list. |
+| The TV shows the Google TV home screen | Just after power-on: wait about 2 minutes, the app opens by itself. Otherwise the app was closed (Back or Home key): start **Club TV** from the app list, or restart the box. If it never opens by itself, check the second permission of section 1, step 3. |
 | The settings don't open | Hold OK for a full second while the club screens are showing, not the Google TV home screen. |

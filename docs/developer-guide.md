@@ -214,7 +214,7 @@ and the result of the last check.
 
 **Only while the app is on screen** (seen 2026-12-19): when Club TV is sent to the background (Back or Home on the
 remote), Android freezes it as a cached process and its timers stop, so no check runs. On a signage box the app is
-normally always in front; the planned autostart/kiosk mode will make that dependable. A check that runs while the
+normally always in front, and it opens by itself when the box starts (v0.2.5, `BootReceiver`); kiosk mode was dropped, the Q20 refuses it (SPEC 8). A check that runs while the
 app is in front is not affected.
 
 **When something fails** (no internet, GitHub down, a broken APK, a refused install): the current version keeps
@@ -274,6 +274,7 @@ All releases are signed with the release key of section 4 (SHA-256 `fa40e780…6
 | 0.2.2 | 4 | 2026-12-19 | [v0.2.2](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.2) | Adds the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission: first version that can update itself silently. Tested on the bar box: updated from 0.2.1 to 0.2.2 with no confirmation, and came back on screen by itself. |
 | 0.2.3 | 5 | 2026-12-19 | No (installed over adb on the bar box; skipped on GitHub, its changes are in 0.2.4) | Results sorted newest first also within a day; schedule soonest first (sorting done in the app, whatever the data order). Score box of the results: same width for every score (up to 99 – 99). Sharper club logo in the header and photos corner: the app shrinks the logo itself to the exact pixel size needed (`Images.shrinkLogo`). Installed on the bar box over adb. |
 | 0.2.4 | 6 | 2026-12-19 | [v0.2.4](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.4) | Match, result and announcement rows alternate white / light tint (`Club.CardAlt`), visible on low-contrast TVs. Result icons depending on the score instead of the win/draw/loss chip (user guide, section 7). Sample results cover every icon. Settings: one checkbox per section and a duration per section (`Section`, `Config.sections` / `durations`), replacing the Tout / Bar / Hall presets; a TV coming from 0.2.x keeps what its preset showed. The fixed 15 s minimum per section is gone. Photos: no caption bottom-left (album name and counter removed). Colours: one club colour (`Club.base`), every other colour calculated from it (`Hsl`), the settings screen included. Score box of the results in the club colour. Installed on the bar box over adb. |
+| 0.2.5 | 7 | 2026-12-19 | not yet | Start on boot: `BootReceiver` opens the signage on `BOOT_COMPLETED` (permission `RECEIVE_BOOT_COMPLETED`; uses the "display over other apps" permission already granted at setup). Tested on the bar box: the app came up by itself about 2 minutes after a restart. Kiosk mode (the app as home screen) was tested and dropped: the Q20 refuses it. |
 
 To test 0.2.2, the bar box got a one-off build of the 0.2.2 code labelled 0.2.1 (versionCode 3) over adb, installed
 with `-i com.clubtv.signage`; it is not published.

@@ -525,7 +525,7 @@ Content:
 | Update repository | GitHub repository whose releases the TV updates from automatically; pre-filled, empty = no updates (section 11) | **Decided** |
 | Check button | Reads the album/sheet and shows its name and number of items before saving | **Proposed** |
 | Status | Last successful update, number of photos, last error | **Proposed** |
-| Leave to Android settings | Opens the box's own settings (network, display), needed because the app replaces the home screen | **Decided** (follows from kiosk mode) |
+| Leave to Android settings | Opens the box's own settings (network, display), useful to reach the network and display settings | **Decided**; built |
 
 ### 7.1 Central sources sheet (Decided, 2026-12-19; built)
 
@@ -573,8 +573,8 @@ Input rules (as built, 2026-12-19):
 
 | Requirement | Status |
 |---|---|
-| Starts on its own when the box powers on, and after a power cut | **Decided** |
-| Kiosk mode: the app is the box's home screen; Home brings it back; the Google TV interface never shows | **Decided** |
+| Starts on its own when the box powers on, and after a power cut: the app opens itself when Android reports the start-up is complete (about 2 minutes after power-on on the Q20, the Google TV home screen shows until then) | **Decided**; built in v0.2.5 (2026-12-19) |
+| ~~Kiosk mode: the app is the box's home screen~~ | **Dropped** (2026-12-19): the Q20 refuses it. Made the home app (default home and home role, over adb), Club TV was accepted by Android but the Google TV launcher still opened on Home and at start-up. Home therefore leads to Google TV; the app comes back at the next start-up, or from the app list. |
 | Way out for the administrator: from the app's settings, open Android's settings (and switch back) | **Decided** |
 | Keeps the screen on while open | **Proposed** |
 | Works offline with the last downloaded content | **Proposed** |
@@ -714,6 +714,7 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | 2026-12-19 | Colours: a single club colour (`Club.base`); every other colour is calculated from it (same hue), so another club only changes that one colour. |
 | 2026-12-19 | Results: the score box takes the club colour (was the darkest text colour). Tested with `#00263e` on the bar box. |
 | 2026-12-19 | Club identity (name, colour, logo) read from the central sheet (6.1): proposed, postponed until another club asks for the app. |
+| 2026-12-19 | Kiosk mode dropped (the Q20's Google TV launcher keeps Home and the start-up); replaced by start on boot (v0.2.5). |
 | 2026-12-17 | Match data read with the public requests behind hockey.be's competition pages (no club key). Club chosen from a list in the settings. Results: date/time, division, both teams with logos, score. Schedule: date/time, division, both teams with logos, field. |
 
 ---
