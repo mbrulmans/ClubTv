@@ -411,7 +411,7 @@ Content:
 | Status | Last successful update, number of photos, last error | **Proposed** |
 | Leave to Android settings | Opens the box's own settings (network, display), needed because the app replaces the home screen | **Decided** (follows from kiosk mode) |
 
-### 7.1 Central sources sheet (Decided, 2026-12-19)
+### 7.1 Central sources sheet (Decided, 2026-12-19; built)
 
 Instead of typing every album and sheet into each TV, the TV references **one central Google Sheet** that lists the
 links of all the other sheets and albums (**Decided**). This replaces the "Event album IDs", "Sponsors album ID",
@@ -444,12 +444,14 @@ Proposed rules:
 - Anyone with **edit** access to the central sheet controls what every TV using it displays: edit access should be
   limited to a few people. The content sheets (prices, announcements) keep their own editors.
 
-Proposed input rules:
+Input rules (as built, 2026-12-19):
 
-- If a whole link is pasted instead of the ID, the app keeps only the last segment.
-- A long `photos.google.com/share/...` link is refused with an explanation (it needs extra parameters and is not the
-  short share link).
-- An empty album ID removes the album and its photos from the TV.
+- Sheets: a whole link or the bare ID is accepted.
+- Albums: the short share link (`photos.app.goo.gl/…`, or its bare ID) and the long share link it leads to
+  (`photos.google.com/share/…?key=…`) are both accepted; both open without sign-in (verified 2026-12-19).
+- A `photos.google.com/album/…` link is the owner's private view (it asks for a Google sign-in): the row is skipped
+  and "Vérifier les sources" explains that the share link is needed.
+- Removing a row from the central sheet removes that source's content and its local copy from the TV.
 
 ## 8. Behaviour
 
@@ -479,7 +481,7 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 ## 11. Installation and updates
 
 - First installation over adb during setup, since the app is not on the Google Play Store. (**Decided**)
-- **First launch** (**Decided**, 2026-12-19): after installing, the person launches the app, which opens on a setup
+- **First launch** (**Decided**, 2026-12-19; built): after installing, the person launches the app, which opens on a setup
   screen asking for the **central sources sheet** URL (7.1). Nothing is pre-filled: the signage starts once a
   readable sheet has been entered. The other settings can be filled in at the same time or later.
 - Update method once debugging is off (**Decided**): **self-update from GitHub releases**. The app checks the

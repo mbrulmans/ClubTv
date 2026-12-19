@@ -20,6 +20,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.clubtv.signage.data.Repo
+import com.clubtv.signage.data.RepoState
 import com.clubtv.signage.data.SampleMatches
 import com.clubtv.signage.ui.AnnouncementsSection
 import com.clubtv.signage.ui.DesignCanvas
@@ -58,6 +59,10 @@ class MainActivity : ComponentActivity() {
         Fonts.init(this)
         Repo.start(this)
         setContent { DesignCanvas { SignageApp(nav) } }
+        // First launch (SPEC 11): nothing works before the central sources sheet is entered.
+        if (savedInstanceState == null && Prefs(this).load().sourcesSheet.isBlank()) {
+            startActivity(Intent(this, SettingsActivity::class.java))
+        }
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
@@ -96,9 +101,14 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val announcements by Repo.announcements.collectAsState()
     val photos by Repo.photos.collectAsState()
     val sponsors by Repo.sponsors.collectAsState()
+    val state by Repo.state.collectAsState()
 
     val cfg = config ?: run {
         WaitingScreen("Démarrage…")
+        return
+    }
+    if (state == RepoState.NOT_CONFIGURED) {
+        WaitingScreen("Maintenez OK pour indiquer la feuille centrale des sources")
         return
     }
     val today = LocalDate.now()
@@ -155,7 +165,13 @@ private fun SignageApp(nav: SharedFlow<Int>) {
 
     val cursor = remember { PhotoCursor() }
     val section = current ?: run {
-        WaitingScreen("Chargement du contenu…")
+        WaitingScreen(
+            when (state) {
+                RepoState.NOT_CONFIGURED -> "Maintenez OK pour indiquer la feuille centrale des sources"
+                RepoState.SOURCES_UNREADABLE -> "Feuille centrale des sources illisible · maintenez OK pour la vérifier"
+                else -> "Chargement du contenu…"
+            },
+        )
         return
     }
     key(token) {

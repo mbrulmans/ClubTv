@@ -13,5 +13,5 @@
         </shape>
     </item>
     <item android:top="16dp" android:bottom="28dp" android:gravity="center"
-        android:drawable="@drawable/club_badge" android:width="118dp" android:height="136dp" />
+        android:drawable="@drawable/club_logo" android:width="118dp" android:height="136dp" />
 </layer-list>

@@ -10,9 +10,10 @@ import java.io.IOException
  * Pictures already on the TV are not downloaded again; pictures that left the album are deleted only after the new
  * ones have arrived, so a failed sync never leaves the screen empty.
  */
-class AlbumCache(root: File, val id: String, private val maxWidth: Int, private val maxHeight: Int) {
+/** [link] is a canonical album link from [AlbumId.normalize]. */
+class AlbumCache(root: File, val link: String, private val maxWidth: Int, private val maxHeight: Int) {
 
-    private val dir = File(root, id)
+    private val dir = File(root, AlbumId.folderName(link))
     private val index = File(dir, ".index")
 
     /** The album's title as Google shows it, once synced. */
@@ -23,9 +24,9 @@ class AlbumCache(root: File, val id: String, private val maxWidth: Int, private 
 
     /** Reads the album page only, without downloading pictures (used by the settings' check). */
     fun fetchPage(): AlbumPage {
-        val html = String(Http.get(AlbumId.url(id), "text/html", PAGE_MAX_BYTES), Charsets.UTF_8)
+        val html = String(Http.get(link, "text/html", PAGE_MAX_BYTES), Charsets.UTF_8)
         val page = GooglePhotosAlbum.parse(html)
-        if (page.photos.isEmpty()) throw IOException("no pictures found in album $id")
+        if (page.photos.isEmpty()) throw IOException("no pictures found in album $link")
         return page
     }
 
@@ -48,7 +49,7 @@ class AlbumCache(root: File, val id: String, private val maxWidth: Int, private 
                 Log.w(TAG, "download failed: ${photo.fileName}", e)
             }
         }
-        if (failed == wanted.size) throw IOException("no picture could be downloaded from album $id")
+        if (failed == wanted.size) throw IOException("no picture could be downloaded from album $link")
         val present = wanted.map { it.fileName }.filter { File(dir, it).isFile }
         index.writeText((listOf(page.title.orEmpty()) + present).joinToString("\n"))
         val keep = present.toSet()

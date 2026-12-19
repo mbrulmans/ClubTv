@@ -55,7 +55,7 @@ fun Framed(
 @Composable
 fun ClubBadge(modifier: Modifier = Modifier) {
     Image(
-        painter = painterResource(R.drawable.club_badge),
+        painter = painterResource(R.drawable.club_logo),
         contentDescription = "Hockey Namur",
         modifier = modifier.aspectRatio(461f / 541f),
         contentScale = ContentScale.Fit,

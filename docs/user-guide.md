@@ -22,9 +22,8 @@ This guide covers:
 7. [What the TV shows, and for how long](#7-what-the-tv-shows-and-for-how-long)
 8. [Troubleshooting](#8-troubleshooting)
 
-> **Version note.** This guide describes the setup decided for the coming version. In the current test version
-> (0.1), the TV settings still ask for each sheet and album separately instead of the central sources sheet;
-> updates are installed by hand; and matches and results show sample data.
+> **Version note.** In the current test version, updates are still installed by hand (the "Dépôt GitHub des mises à
+> jour" setting isn't there yet), and matches and results show sample data.
 
 ---
 
@@ -232,9 +231,13 @@ announcements sheets use the same columns.
 Both are **Google Photos shared albums**, used through their share link.
 
 **To get an album's share link:** in Google Photos, open the album → **Share** → **Create link** (or **Copy
-link**). The link looks like `https://photos.app.goo.gl/…`. Put it in the central sources sheet.
+link**). Put it in the central sources sheet. Two forms work:
 
-Don't use a long `photos.google.com/share/…` address copied from the browser bar; use the short share link.
+- the short share link, `https://photos.app.goo.gl/…`;
+- the long share link it opens, `https://photos.google.com/share/…?key=…` (the `key=` part is required).
+
+**Don't use** a `https://photos.google.com/album/…` address copied from your browser while you're signed in: it's
+your private view of the album and the TV can't open it. **Vérifier les sources** flags it as "lien privé".
 
 ### Event photos (`photos`)
 

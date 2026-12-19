@@ -21,9 +21,10 @@ import androidx.activity.ComponentActivity
 import com.clubtv.signage.ui.Fonts
 import androidx.lifecycle.lifecycleScope
 import com.clubtv.signage.album.AlbumCache
-import com.clubtv.signage.album.AlbumId
 import com.clubtv.signage.data.Repo
 import com.clubtv.signage.data.Sheets
+import com.clubtv.signage.data.SourceType
+import com.clubtv.signage.data.Sources
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,12 +45,10 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var bold: Typeface
 
     private lateinit var tvName: EditText
-    private lateinit var eventAlbums: EditText
-    private lateinit var sponsorsAlbum: EditText
-    private lateinit var pricesSheet: EditText
-    private lateinit var announcementsSheets: EditText
+    private lateinit var sourcesSheet: EditText
     private lateinit var matchDays: EditText
     private lateinit var status: TextView
+    private lateinit var scroller: ScrollView
     private val presetButtons = mutableMapOf<Preset, Button>()
     private lateinit var cornerButton: Button
     private var preset = Preset.ALL
@@ -68,20 +67,19 @@ class SettingsActivity : ComponentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(48), dp(32), dp(48), dp(32))
         }
-        column.addView(label("Réglages · ${config.tvName}", 28f, Color.WHITE, bold = true))
-        column.addView(label("Maintenir OK ouvre cet écran. Retour : touche Back (sans enregistrer).", 14f, muted))
+        val firstLaunch = config.sourcesSheet.isBlank()
+        column.addView(label(if (firstLaunch) "Bienvenue dans Club TV" else "Réglages · ${config.tvName}", 28f, Color.WHITE, bold = true))
+        column.addView(label(
+            if (firstLaunch) "Indiquez la feuille centrale des sources, puis Enregistrer. Vérifier les sources la contrôle d’abord."
+            else "Maintenir OK ouvre cet écran. Retour : touche Back (sans enregistrer).",
+            14f, muted,
+        ))
         column.addView(spacer(16))
 
         tvName = field(column, "Nom de cette TV", "ex. TV Bar", config.tvName)
-        eventAlbums = field(
-            column, "Albums photos (événements)", "IDs séparés par des virgules, ex. cFLp8T9qYkMyrXzt5",
-            config.eventAlbums.joinToString(", "),
-        )
-        sponsorsAlbum = field(column, "Album sponsors", "ID de l’album", config.sponsorsAlbum)
-        pricesSheet = field(column, "Feuille des prix (Google Sheet)", "ID ou lien de la feuille", config.pricesSheet)
-        announcementsSheets = field(
-            column, "Feuilles des annonces (Google Sheets)", "IDs ou liens séparés par des virgules",
-            config.announcementsSheets.joinToString(", "),
+        sourcesSheet = field(
+            column, "Feuille centrale des sources (Google Sheet)", "Lien ou ID de la feuille",
+            config.sourcesSheet,
         )
         matchDays = field(column, "Matchs et résultats : nombre de jours", "6", config.matchDays.toString()).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
@@ -117,12 +115,13 @@ class SettingsActivity : ComponentActivity() {
         column.addView(status)
         column.addView(label("Version ${BuildConfigInfo.versionName(this)}", 13f, muted).apply { setPadding(0, dp(16), 0, 0) })
 
-        setContentView(ScrollView(this).apply {
+        scroller = ScrollView(this).apply {
             setBackgroundColor(ink)
             isFillViewport = true
             addView(column)
-        })
-        tvName.requestFocus()
+        }
+        setContentView(scroller)
+        (if (firstLaunch) sourcesSheet else tvName).requestFocus()
     }
 
     private fun refreshToggles() {
@@ -143,26 +142,14 @@ class SettingsActivity : ComponentActivity() {
 
     /** Reads the form; returns null and explains in [status] when a value is wrong. */
     private fun readForm(): Config? {
-        val albums = eventAlbums.text.split(',', ' ', '\n').filter { it.isNotBlank() }.map { input ->
-            AlbumId.normalize(input) ?: return fail("Album photos invalide : $input")
-        }
-        val sponsors = sponsorsAlbum.text.toString().takeIf { it.isNotBlank() }?.let {
-            AlbumId.normalize(it) ?: return fail("Album sponsors invalide")
-        }.orEmpty()
-        val prices = pricesSheet.text.toString().takeIf { it.isNotBlank() }?.let {
-            Sheets.normalizeId(it) ?: return fail("Feuille des prix invalide")
-        }.orEmpty()
-        val news = announcementsSheets.text.split(',', ' ', '\n').filter { it.isNotBlank() }.map { input ->
-            Sheets.normalizeId(input) ?: return fail("Feuille des annonces invalide : $input")
-        }
+        val input = sourcesSheet.text.toString().trim()
+        if (input.isEmpty()) return fail("Indiquez la feuille centrale des sources")
+        val sources = Sheets.normalizeId(input) ?: return fail("Feuille centrale : lien de feuille Google non reconnu")
         val days = matchDays.text.toString().trim().toIntOrNull()?.takeIf { it in 1..30 }
             ?: return fail("Nombre de jours : entre 1 et 30")
         return Config(
             tvName = tvName.text.toString().trim().ifEmpty { "TV Club-house" },
-            eventAlbums = albums.distinct(),
-            sponsorsAlbum = sponsors,
-            pricesSheet = prices,
-            announcementsSheets = news.distinct(),
+            sourcesSheet = sources,
             preset = preset,
             matchDays = days,
             sponsorsCorner = corner,
@@ -182,6 +169,7 @@ class SettingsActivity : ComponentActivity() {
         finish()
     }
 
+    /** Reads the central sheet, then every source it lists, and shows one line per row (SPEC 7.1). */
     private fun check() {
         val config = readForm() ?: return
         status.setTextColor(muted)
@@ -189,22 +177,36 @@ class SettingsActivity : ComponentActivity() {
         lifecycleScope.launch {
             val lines = withContext(Dispatchers.IO) {
                 val out = mutableListOf<String>()
+                val sources = try {
+                    Sources.parse(Sheets.fetch(config.sourcesSheet))
+                } catch (e: IOException) {
+                    out += "Feuille centrale : illisible (partagée publiquement ?) (${e.message})"
+                    return@withContext out
+                }
+                out += "Feuille centrale : OK · ${sources.rows.size} ligne(s)"
+                if (sources.rows.isEmpty()) out += "  Aucune source : vérifiez les colonnes « type » et « link »"
                 val tmp = File(cacheDir, "check")
-                config.eventAlbums.forEach { id ->
-                    out += "Album photos $id : " + albumStatus(AlbumCache(tmp, id, 1, 1))
+                for (row in sources.rows) {
+                    val what = row.type?.label ?: "?"
+                    val result = when {
+                        row.problem != null || row.target == null -> "ignorée : ${row.problem}"
+                        row.type == SourceType.PRICES -> sheetStatus(row.target) {
+                            Sheets.parsePrices(it).sumOf { c -> c.items.size }.let { n -> "$n articles" }
+                        }
+                        row.type == SourceType.ANNOUNCEMENTS -> sheetStatus(row.target) {
+                            Sheets.parseAnnouncements(it).size.let { n -> "$n annonce(s) affichée(s)" }
+                        }
+                        else -> albumStatus(AlbumCache(tmp, row.target, 1, 1))
+                    }
+                    out += "  Ligne ${row.line} · $what : $result"
                 }
-                if (config.sponsorsAlbum.isNotEmpty()) {
-                    out += "Album sponsors : " + albumStatus(AlbumCache(tmp, config.sponsorsAlbum, 1, 1))
-                }
-                out += "Feuille des prix : " + sheetStatus(config.pricesSheet) { Sheets.parsePrices(it).sumOf { c -> c.items.size }.let { n -> "$n articles" } }
-                if (config.announcementsSheets.isEmpty()) out += "Feuilles des annonces : aucune"
-                config.announcementsSheets.forEachIndexed { i, id ->
-                    out += "Feuille des annonces ${i + 1} : " + sheetStatus(id) { Sheets.parseAnnouncements(it).size.let { n -> "$n annonce(s) affichée(s)" } }
-                }
+                SourceType.entries.filter { t -> sources.rows.none { it.type == t && it.target != null } }
+                    .forEach { out += "  ${it.label} : aucune source (section non affichée)" }
                 out
             }
             status.setTextColor(Color.WHITE)
             status.text = lines.joinToString("\n")
+            scroller.post { scroller.smoothScrollTo(0, status.top) }
         }
     }
 
