@@ -22,6 +22,8 @@ data class Config(
     val preset: Preset,
     val matchDays: Int,
     val sponsorsCorner: Boolean,
+    /** GitHub repository the app updates itself from (SPEC 11), `owner/repo`; empty = no updates. */
+    val updateRepo: String,
 )
 
 /** The app's stored settings. */
@@ -35,6 +37,7 @@ class Prefs(context: Context) {
         preset = sp.getString(PRESET, null)?.let { name -> Preset.entries.firstOrNull { it.name == name } } ?: Preset.ALL,
         matchDays = sp.getInt(MATCH_DAYS, 6),
         sponsorsCorner = sp.getBoolean(SPONSORS_CORNER, true),
+        updateRepo = if (sp.contains(UPDATE_REPO)) sp.getString(UPDATE_REPO, "").orEmpty() else DEFAULT_UPDATE_REPO,
     )
 
     fun save(config: Config) {
@@ -44,6 +47,7 @@ class Prefs(context: Context) {
             .putString(PRESET, config.preset.name)
             .putInt(MATCH_DAYS, config.matchDays)
             .putBoolean(SPONSORS_CORNER, config.sponsorsCorner)
+            .putString(UPDATE_REPO, config.updateRepo)
             // Settings of version 0.1, replaced by the central sources sheet.
             .remove("event_albums").remove("sponsors_album").remove("prices_sheet").remove("announcements_sheet")
             .apply()
@@ -55,5 +59,7 @@ class Prefs(context: Context) {
         const val PRESET = "preset"
         const val MATCH_DAYS = "match_days"
         const val SPONSORS_CORNER = "sponsors_corner"
+        const val UPDATE_REPO = "update_repo"
+        const val DEFAULT_UPDATE_REPO = "mbrulmans/ClubTv"
     }
 }

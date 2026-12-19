@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.StateListDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.text.InputType
@@ -25,6 +26,7 @@ import com.clubtv.signage.data.Repo
 import com.clubtv.signage.data.Sheets
 import com.clubtv.signage.data.SourceType
 import com.clubtv.signage.data.Sources
+import com.clubtv.signage.update.Updater
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -47,6 +49,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var tvName: EditText
     private lateinit var sourcesSheet: EditText
     private lateinit var matchDays: EditText
+    private lateinit var updateRepo: EditText
     private lateinit var status: TextView
     private lateinit var scroller: ScrollView
     private val presetButtons = mutableMapOf<Preset, Button>()
@@ -103,6 +106,17 @@ class SettingsActivity : ComponentActivity() {
         column.addView(row().apply { addView(cornerButton) })
         refreshToggles()
 
+        updateRepo = field(column, "Dépôt GitHub des mises à jour", "ex. mbrulmans/ClubTv (vide = pas de mises à jour)", config.updateRepo)
+        column.addView(label(updateLine(), 14f, muted).apply { setPadding(0, dp(6), 0, 0) })
+        if (!packageManager.canRequestPackageInstalls()) {
+            column.addView(label("Les mises à jour automatiques demandent une autorisation Android, à donner une fois :", 14f, Color.parseColor("#F2B66B")).apply { setPadding(0, dp(8), 0, dp(6)) })
+            column.addView(row().apply {
+                addView(button("Autoriser les mises à jour") {
+                    startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName")))
+                })
+            })
+        }
+
         column.addView(spacer(20))
         val actions = row()
         actions.addView(button("Enregistrer", primary = true) { save() })
@@ -147,14 +161,21 @@ class SettingsActivity : ComponentActivity() {
         val sources = Sheets.normalizeId(input) ?: return fail("Feuille centrale : lien de feuille Google non reconnu")
         val days = matchDays.text.toString().trim().toIntOrNull()?.takeIf { it in 1..30 }
             ?: return fail("Nombre de jours : entre 1 et 30")
+        val repo = Updater.normalizeRepo(updateRepo.text.toString())
+            ?: return fail("Dépôt GitHub : écrire « propriétaire/dépôt » ou le lien github.com")
         return Config(
             tvName = tvName.text.toString().trim().ifEmpty { "TV Club-house" },
             sourcesSheet = sources,
             preset = preset,
             matchDays = days,
             sponsorsCorner = corner,
+            updateRepo = repo,
         )
     }
+
+    private fun updateLine(): String =
+        "Version installée ${Updater.installedVersion(this)} · dernière vérification : " +
+            (Updater.lastStatus(this) ?: "pas encore (2 min après le démarrage, puis chaque nuit à 4 h)")
 
     private fun fail(message: String): Config? {
         status.setTextColor(Color.parseColor("#F2B66B"))

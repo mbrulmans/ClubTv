@@ -21,6 +21,7 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.clubtv.signage.data.Repo
 import com.clubtv.signage.data.RepoState
+import com.clubtv.signage.update.Updater
 import com.clubtv.signage.data.SampleMatches
 import com.clubtv.signage.ui.AnnouncementsSection
 import com.clubtv.signage.ui.DesignCanvas
@@ -58,6 +59,7 @@ class MainActivity : ComponentActivity() {
         }
         Fonts.init(this)
         Repo.start(this)
+        Updater.start(this)
         setContent { DesignCanvas { SignageApp(nav) } }
         // First launch (SPEC 11): nothing works before the central sources sheet is entered.
         if (savedInstanceState == null && Prefs(this).load().sourcesSheet.isBlank()) {

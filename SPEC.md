@@ -487,8 +487,8 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 - Update method once debugging is off (**Decided**): **self-update from GitHub releases**. The app checks the
   project's GitHub releases for a newer version, downloads it and starts the install (Android asks for a confirmation
   on the TV). **Developed last**, after all other features. Until then, updates go over adb.
-- **Automatic** (**Decided**, 2026-12-19): the TV checks the update repository on its own and installs a newer
-  release without anyone touching it. Proposed: once a day, at night (e.g. 04:00), plus once shortly after the app
+- **Automatic** (**Decided**, 2026-12-19; built in 0.2.0, see docs/developer-guide.md): the TV checks the update repository on its own and installs a newer
+  release without anyone touching it. Built: every night at 04:00, plus 2 minutes after the app
   starts.
   - Android 12 allows an app to update itself silently once it installed the previous version itself; the very first
     self-update (after the adb install) may show Android's confirmation on screen, to be accepted with the remote.

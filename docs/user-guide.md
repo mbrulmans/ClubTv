@@ -22,8 +22,7 @@ This guide covers:
 7. [What the TV shows, and for how long](#7-what-the-tv-shows-and-for-how-long)
 8. [Troubleshooting](#8-troubleshooting)
 
-> **Version note.** In the current test version, updates are still installed by hand (the "Dépôt GitHub des mises à
-> jour" setting isn't there yet), and matches and results show sample data.
+> **Version note.** Matches and results still show sample data.
 
 ---
 
@@ -59,7 +58,15 @@ The app isn't on the Google Play Store, so it is installed once by someone with 
    adb install club-tv.apk
    ```
 
-3. Allow the app to update itself: **Settings** → **Apps** → **Security & restrictions** → **Unknown sources** →
+3. Allow the app to update itself and to come back on screen after an update. With adb (see the
+   [developer guide](developer-guide.md#8-setting-up-a-new-tv-box)):
+
+   ```
+   adb shell appops set com.clubtv.signage REQUEST_INSTALL_PACKAGES allow
+   adb shell appops set com.clubtv.signage SYSTEM_ALERT_WINDOW allow
+   ```
+
+   The first one can also be given later from the app settings (**Autoriser les mises à jour**), or in **Settings** → **Apps** → **Security & restrictions** → **Unknown sources** →
    turn on **Club TV**.
 4. Launch **Club TV** from the box's app list. On first launch it opens the settings and asks for the
    **central sources sheet** (section 3). The screens start once that sheet has been entered and can be read.
@@ -107,9 +114,11 @@ sources needs its own central sheet.
 
 ### Updates
 
-The app checks the GitHub repository set in the settings and installs newer versions on its own, at night. The
+The app checks the GitHub repository set in the settings and installs newer versions on its own: 2 minutes after
+the app starts, then every night at 4:00. The
 first update after installation may show an Android confirmation on screen: accept it with the remote. The
-version installed is shown at the bottom of the settings.
+installed version and the result of the last check are shown under "Dépôt GitHub des mises à jour" in the
+settings. How to publish a new version: see the [developer guide](developer-guide.md#7-publishing-a-new-version).
 
 ---
 

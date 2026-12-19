@@ -12,3 +12,9 @@ local.properties
 
 # Kotlin compiler caches
 .kotlin/
+
+# Release signing key: kept in ~/.clubtv, never here
+*.jks
+*.keystore
+keystore.properties
+dist/

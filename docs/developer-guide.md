@@ -1,0 +1,283 @@
+# Club TV: developer guide
+
+This guide is for whoever builds, releases or maintains the app, including clubs that fork the project. It covers:
+
+1. [Project layout](#1-project-layout)
+2. [Build environment](#2-build-environment)
+3. [Building and installing](#3-building-and-installing)
+4. [The release signing key](#4-the-release-signing-key)
+5. [How the app is linked to the GitHub repository](#5-how-the-app-is-linked-to-the-github-repository)
+6. [How the app updates itself](#6-how-the-app-updates-itself)
+7. [Publishing a new version](#7-publishing-a-new-version)
+8. [Setting up a new TV box](#8-setting-up-a-new-tv-box)
+9. [Forking the project for another club](#9-forking-the-project-for-another-club)
+
+For what the app does and how its Google Sheets are laid out, see the [user guide](user-guide.md). For the
+decisions behind it, see [`SPEC.md`](../SPEC.md).
+
+---
+
+## 1. Project layout
+
+| Path | Content |
+|---|---|
+| `app/src/main/java/com/clubtv/signage/` | The app's Kotlin source code (below) |
+| `app/src/main/res/` | Icons, banner, club logo (`drawable/club_logo.png`), strings, themes |
+| `app/src/main/assets/fonts/` | Manrope variable font (licence in `branding/Manrope-OFL.txt`) |
+| `app/build.gradle.kts` | Version number, dependencies, release signing |
+| `docs/` | User guide and this guide |
+| `SPEC.md` | Specification and decisions log |
+| `DEVICE.md` | Notes on the TV boxes (Qstartech Q20) |
+| `design/project/` | Screen mockups (Claude design canvas) |
+| `branding/` | Club logo sources, sponsor logos (placeholders) |
+| `samples/` | Sample prices sheet (CSV) |
+| `env.ps1` | Sets the build environment variables (section 2) |
+| `tools/` | Local JDK, Android SDK and Gradle cache. **Not in git** (about 1.3 GB). |
+
+**Source code** (`app/src/main/java/com/clubtv/signage/`):
+
+| File | Role |
+|---|---|
+| `MainActivity.kt` | The signage screen: rotates through the sections; remote keys (hold OK = settings) |
+| `SettingsActivity.kt` | The settings screen (plain Android views, for reliable remote focus) |
+| `Prefs.kt` | Stored settings (`Config`), sections and presets |
+| `data/Repo.kt` | Background loop: reads the central sheet and every source it lists; local cache for offline use |
+| `data/Sources.kt` | Parses the central sources sheet |
+| `data/Sheets.kt` | Reads public Google Sheets as CSV; prices and announcements parsers |
+| `data/SampleMatches.kt` | Sample matches and results (until the federation data is connected) |
+| `album/` | Reads Google Photos shared albums (no API: parses the share page) and keeps a local copy |
+| `ui/` | Compose screens, theme, fonts, layout of the prices pages |
+| `update/Updater.kt` | Self-update from GitHub releases (section 6) |
+| `update/UpdateReceiver.kt` | Installer results; brings the app back on screen after an update |
+| `net/Http.kt` | Minimal HTTP GET |
+
+---
+
+## 2. Build environment
+
+| Tool | Version |
+|---|---|
+| JDK | 17 |
+| Android SDK | platform `android-34`, build-tools `34.0.0`, platform-tools (adb) |
+| Gradle | 8.9 (downloaded by the wrapper, `gradlew`) |
+| Android Gradle plugin / Kotlin | 8.5.2 / 2.0.21 (Compose compiler plugin) |
+
+Either install Android Studio, which brings all of this, or keep a self-contained toolchain in `tools/` as on the
+original development PC:
+
+```
+tools/jdk-17/          a JDK 17 (e.g. Microsoft Build of OpenJDK)
+tools/android-sdk/     Android command-line tools, then:
+                       sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+tools/gradle-home/     Gradle cache (created by the first build)
+```
+
+`local.properties` (not in git) must point to the SDK, e.g.
+`sdk.dir=C\:\\Temp\\Android TV - Club-app\\tools\\android-sdk`.
+
+On Windows, load the environment in each new PowerShell window before building:
+
+```powershell
+. .\env.ps1
+```
+
+It sets `JAVA_HOME`, `ANDROID_HOME`, `GRADLE_USER_HOME` and puts `java` and `adb` on the `PATH`.
+
+---
+
+## 3. Building and installing
+
+| Command | Result |
+|---|---|
+| `.\gradlew.bat assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk`, signed with the local debug key. For testing only. |
+| `.\gradlew.bat assembleRelease` | `app/build/outputs/apk/release/app-release.apk`, minified and signed with the **release key** (section 4). This is the one that goes to the TVs and to GitHub. |
+
+**Install on a TV box** (network debugging must be on, see [`DEVICE.md`](../DEVICE.md)):
+
+```powershell
+adb connect 192.168.86.36:5555
+adb install -r app\build\outputs\apk\release\app-release.apk
+```
+
+- A debug build and a release build are signed with different keys. Android refuses to replace one with the other:
+  `adb uninstall com.clubtv.signage` first. Uninstalling deletes the TV's settings and cached content.
+- After `adb install -r`, the Google TV home screen may come to the front; start the app again from the app list or
+  with `adb shell am start -n com.clubtv.signage/.MainActivity`.
+- Useful while testing: `adb exec-out screencap -p > screen.png` (screenshot) and `adb logcat -s Repo Updater`
+  (the app's own log lines).
+
+---
+
+## 4. The release signing key
+
+Every APK is signed. Android only accepts an **update** signed with the **same key** as the installed app. The
+release key is therefore what makes self-updates possible, and what makes them safe.
+
+### Where it is
+
+The key is kept **outside the project**, in the developer's user folder:
+
+```
+%USERPROFILE%\.clubtv\clubtv-release.jks      the key (PKCS12, RSA 4096, valid 50 years)
+%USERPROFILE%\.clubtv\keystore.properties     its location and passwords
+```
+
+`app/build.gradle.kts` reads `~/.clubtv/keystore.properties` when it exists and signs release builds with it.
+Without that file, release builds are left unsigned and cannot be installed. `.gitignore` also excludes `*.jks`,
+`*.keystore` and `keystore.properties` in case one is ever copied into the project.
+
+Its fingerprint (to recognise it): SHA-256
+`fa40e78062d3405336cbcc7446dff84c5470b207c836b7e46f47f8336986c290`. Check an APK with
+`apksigner verify --print-certs app-release.apk` (in `tools/android-sdk/build-tools/34.0.0/`).
+
+### What can go wrong
+
+**Losing the key** (disk failure, PC replaced without a backup):
+- No update can be installed on the existing TVs any more; GitHub releases signed with a new key are refused.
+- Fix: on each TV, `adb uninstall com.clubtv.signage`, install the new build, enter the settings again. About half an
+  hour for two boxes: a nuisance, not a disaster.
+- **Prevention: back up both files** (`clubtv-release.jks` and `keystore.properties`) somewhere outside this PC: a
+  password manager, or a private club drive. Never in the GitHub repository.
+
+**Leaking the key** (published by mistake, PC compromised):
+- Someone holding the key could build an app that the TVs accept as an update, and make the clubhouse screens show
+  anything.
+- To get it onto the TVs they would *also* need to publish a release in the repository the TVs read (so control of
+  the GitHub account), or hold a TV's remote to change its update repository.
+- The reverse protects you too: someone who takes over the GitHub account but doesn't have the key can publish a
+  release, but the TVs refuse to install it.
+- So the key and the GitHub account are **two separate locks**. Keep them separate:
+  - Sign releases **on the developer's PC**, never in GitHub Actions: a key stored as a GitHub secret would let a
+    GitHub account takeover open both locks at once.
+  - Turn on **two-factor authentication** on the GitHub account.
+- If the key leaks: create a new key, and reinstall every TV by hand with a build signed with it (as for a lost key).
+
+The debug key (`%USERPROFILE%\.android\debug.keystore`, password `android`) is not secret at all, which is why debug
+builds must never be published.
+
+---
+
+## 5. How the app is linked to the GitHub repository
+
+There is **no git on the TV** and the TV never reads the source code. The only link is the repository's
+**Releases**:
+
+- Each TV has a setting **"Dépôt GitHub des mises à jour"**, in the form `owner/repo` (a full `github.com` link is
+  accepted and shortened). It is pre-filled with `mbrulmans/ClubTv` (`DEFAULT_UPDATE_REPO` in `Prefs.kt`). Empty
+  means no updates.
+- The TV asks GitHub's public API for the latest release:
+  `GET https://api.github.com/repos/<owner>/<repo>/releases/latest`.
+  - No account or token: this only works because the repository is **public**.
+  - "Latest" excludes **drafts** and **pre-releases**, so a pre-release can be used to stage a version without the
+    TVs taking it.
+  - GitHub allows 60 such requests per hour per internet connection; the TVs make a handful per day.
+- From the answer it uses the **tag name** (the version, e.g. `v0.2.1`) and the first attached file ending in
+  `.apk`.
+
+The source code, `SPEC.md` and the guides in the repository are for people. The TVs only care about releases.
+
+---
+
+## 6. How the app updates itself
+
+All of this is in `update/Updater.kt` and `update/UpdateReceiver.kt`.
+
+**When:** 2 minutes after the app starts, then every night at 04:00. The settings screen shows the installed version
+and the result of the last check.
+
+**Steps:**
+
+1. **Check:** read the latest release (section 5). Parse its tag as a version number (`v0.2.1` → 0.2.1) and compare it
+   with the installed `versionName`. Equal or older: nothing to do ("à jour").
+2. **Permission:** Android must allow Club TV to install apps ("install unknown apps"). If not, the check stops and
+   the settings show a button to grant it (section 8).
+3. **Download** the `.apk` into the app's cache.
+4. **Verify** before installing:
+   - it is the same app (`com.clubtv.signage`);
+   - its `versionCode` is higher than the installed one (Android refuses older versions anyway).
+   The signature itself is checked by Android at install time: an APK not signed with the release key is refused.
+5. **Install** through Android's `PackageInstaller`, asking for no confirmation
+   (`USER_ACTION_NOT_REQUIRED`, Android 12 and later).
+   - Android grants that only when the app updates itself **and** it installed the previous version itself. After an
+     installation over adb, the **first** self-update therefore shows Android's confirmation dialog on the TV; accept
+     it with the remote. Later updates install silently.
+6. **Restart:** Android stops the app to replace it. When the new version is in place, Android sends
+   `MY_PACKAGE_REPLACED`, and the app brings its screen back. Starting a screen from the background requires the
+   "display over other apps" permission, granted once with adb during setup (section 8).
+
+**When something fails** (no internet, GitHub down, a broken APK, a refused install): the current version keeps
+running, the error is shown in the settings, and the next check tries again. A bad release can't be "rolled back"
+(Android refuses older versions): publish a fixed version with a higher number.
+
+---
+
+## 7. Publishing a new version
+
+1. In `app/build.gradle.kts`, raise **both**:
+   - `versionCode`: an integer, +1 for every release (Android compares this one);
+   - `versionName`: the version shown to people and used for the tag, e.g. `0.2.1`.
+2. Build and check the signature:
+
+   ```powershell
+   . .\env.ps1
+   .\gradlew.bat assembleRelease
+   & "$env:ANDROID_HOME\build-tools\34.0.0\apksigner.bat" verify --print-certs app\build\outputs\apk\release\app-release.apk
+   ```
+
+   The SHA-256 must match the fingerprint in section 4.
+3. Test the APK on one TV over adb if the change is risky.
+4. Commit and push the version change.
+5. On GitHub: **Releases** → **Draft a new release**:
+   - **Tag:** `v` + `versionName`, e.g. `v0.2.1` (create the tag on publish, on `main`).
+   - **Title:** the same; **description:** what changed.
+   - **Attach** `app-release.apk`, renamed e.g. `club-tv-0.2.1.apk` (any name ending in `.apk`).
+   - Leave **"Set as a pre-release"** unticked, or the TVs ignore it. Tick it to stage a version without
+     distributing it.
+   - **Publish release.**
+6. The TVs pick it up at 04:00, or 2 minutes after their app restarts. Check the result in each TV's settings.
+
+The `versionName` and the tag must agree: the TV compares the tag with its installed `versionName`, then refuses
+the APK if its `versionCode` isn't higher. A tag raised without raising `versionCode` gives an error in the settings
+rather than a broken TV.
+
+---
+
+## 8. Setting up a new TV box
+
+Over adb, from the developer's PC (see [`DEVICE.md`](../DEVICE.md) for turning on network debugging):
+
+```powershell
+adb connect <box IP>:5555
+adb install app-release.apk
+# allow self-updates ("install unknown apps")
+adb shell appops set com.clubtv.signage REQUEST_INSTALL_PACKAGES allow
+# allow the app to come back on screen by itself after an update
+adb shell appops set com.clubtv.signage SYSTEM_ALERT_WINDOW allow
+adb shell am start -n com.clubtv.signage/.MainActivity
+```
+
+The app opens on its settings: enter the central sources sheet (and the TV name, sections, ...), then
+**Enregistrer**. Without adb, the install permission can also be given from the settings screen (**Autoriser les
+mises à jour**). Android TV usually has no screen for "display over other apps", so that one is granted with adb;
+without it the app may stay in the background after an update until it is started again.
+
+When setup is done, turn network debugging off again.
+
+---
+
+## 9. Forking the project for another club
+
+1. Fork the repository on GitHub (keep it public, or the TVs can't read its releases without a token).
+2. Change what is specific to Hockey Namur:
+   - `DEFAULT_UPDATE_REPO` in `Prefs.kt`: your `owner/repo`;
+   - the club logo `app/src/main/res/drawable/club_logo.png`, the launcher icon and banner;
+   - the club name in the screen titles (`MainActivity.kt`) and in `data/SampleMatches.kt`;
+   - the club colours in `ui/Theme.kt`.
+3. Create **your own** release key (section 4); never reuse another club's. For example:
+
+   ```powershell
+   keytool -genkeypair -keystore $env:USERPROFILE\.clubtv\clubtv-release.jks -storetype PKCS12 -alias clubtv -keyalg RSA -keysize 4096 -validity 18250
+   ```
+
+   then write `keystore.properties` next to it (`storeFile`, `storePassword`, `keyAlias`, `keyPassword`).
+4. Build, publish releases in your fork (section 7) and set your fork in each TV's settings.

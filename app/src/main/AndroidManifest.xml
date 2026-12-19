@@ -2,6 +2,10 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Self-update from GitHub releases (SPEC 11). -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Lets the app come back on screen by itself after an update; granted once during setup (user guide). -->
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 
     <!-- Android TV / Google TV, no touchscreen needed. -->
     <uses-feature
@@ -40,6 +44,14 @@
             android:screenOrientation="landscape"
             android:theme="@style/AppTheme.Fullscreen"
             android:windowSoftInputMode="adjustPan|stateHidden" />
+
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>
