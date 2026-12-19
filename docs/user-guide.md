@@ -1,0 +1,291 @@
+# Club TV: user guide
+
+Club TV runs on the clubhouse TV boxes (bar and entrance hall). It shows, in turn:
+
+- the bar prices
+- the next matches and the latest results
+- the club announcements
+- photos of club events
+- the sponsors
+
+Everything it shows comes from **Google Sheets** and **Google Photos shared albums** that the club maintains. Nobody
+needs to touch the TV to change what it shows: edit the sheet or the album, and the TV picks up the change by itself.
+
+This guide covers:
+
+1. [Installing the app on a TV box](#1-installing-the-app-on-a-tv-box)
+2. [The TV settings](#2-the-tv-settings)
+3. [The central sources sheet](#3-the-central-sources-sheet)
+4. [The prices sheet](#4-the-prices-sheet)
+5. [The announcements sheets](#5-the-announcements-sheets)
+6. [Photo albums and the sponsors album](#6-photo-albums-and-the-sponsors-album)
+7. [What the TV shows, and for how long](#7-what-the-tv-shows-and-for-how-long)
+8. [Troubleshooting](#8-troubleshooting)
+
+> **Version note.** This guide describes the setup decided for the coming version. In the current test version
+> (0.1), the TV settings still ask for each sheet and album separately instead of the central sources sheet;
+> updates are installed by hand; and matches and results show sample data.
+
+---
+
+## Rules that apply to every sheet
+
+These rules apply to the central sources sheet, the prices sheet and the announcements sheets alike.
+
+- **Share it publicly, read-only.** In Google Sheets: **Share** → **General access** → **Anyone with the link** →
+  **Viewer**. The TV doesn't sign in to Google, so a sheet that isn't shared this way can't be read.
+- **Only the first tab is read.** You can add other tabs for your own use, but keep the data the TV shows in the
+  first one.
+- **The first row holds the column names**, exactly as written in this guide. Upper or lower case doesn't matter.
+- **Column order doesn't matter**, and you can add your own columns (comments, cost price, ...). The TV ignores any
+  column it doesn't know.
+- **Empty rows are ignored.** A row with a missing required value is skipped; it never breaks the display.
+- **Changes appear on the TVs within about 5 minutes.**
+- **Editing rights** are managed in Google's sharing settings, as usual. Only people you add as **Editor** can change
+  a sheet.
+
+---
+
+## 1. Installing the app on a TV box
+
+The app isn't on the Google Play Store, so it is installed once by someone with a computer.
+
+1. On the TV box, turn on developer options and network debugging: **Settings** → **System** → **About**, press
+   **Android TV OS build** 7 times; then **Settings** → **System** → **Developer options** → turn on
+   **USB debugging** / **Network debugging**.
+2. On the computer, with the Android platform tools installed, connect to the box and install the app:
+
+   ```
+   adb connect <box IP address>:5555
+   adb install club-tv.apk
+   ```
+
+3. Allow the app to update itself: **Settings** → **Apps** → **Security & restrictions** → **Unknown sources** →
+   turn on **Club TV**.
+4. Launch **Club TV** from the box's app list. On first launch it opens the settings and asks for the
+   **central sources sheet** (section 3). The screens start once that sheet has been entered and can be read.
+5. When setup is complete, turn network debugging off again.
+
+---
+
+## 2. The TV settings
+
+**To open the settings:** while the club screens are showing, **hold OK** (the centre of the arrow pad) on the
+remote for about one second.
+
+- Move between fields with the arrow keys; press OK to type in a field.
+- **Enregistrer** saves the settings and reloads the content straight away.
+- **Back** or **Annuler** leaves without saving.
+
+Anyone holding the remote can open the settings, so keep the remote out of reach (for example behind the bar).
+
+| Setting | What it does |
+|---|---|
+| Nom de cette TV | A name for this TV, e.g. "TV Bar". Shown at the top of the settings. |
+| Feuille centrale des sources | The link (or ID) of the central sources sheet (section 3). Required. |
+| Sections affichées | Which screens this TV shows: **Tout** (everything), **Bar** (prices, photos, sponsors) or **Hall** (matches, results, photos, announcements, sponsors). |
+| Matchs et résultats : nombre de jours | How many days of matches (ahead) and results (back) to show. Default 6, from 1 to 30. |
+| Logos sponsors dans le coin | Shows the sponsor logos in the top-right corner, one every 8 seconds. |
+| Dépôt GitHub des mises à jour | Where the app looks for new versions, e.g. `mbrulmans/ClubTv`. Leave empty to turn updates off. |
+
+**Buttons:**
+
+- **Vérifier les sources:** checks that every sheet and album can be read, and shows how many items each one holds.
+  Use it after any change of link.
+- **Réglages Android:** opens the box's own settings (network, display, ...).
+
+**Two TVs, same or different content.** Give two TVs the same central sheet and they use the same data. Each TV
+still chooses on its own what to show (sections, number of days, sponsor corner). A TV that needs different
+sources needs its own central sheet.
+
+### Remote control on the club screens
+
+| Key | Action |
+|---|---|
+| Hold OK | Open the settings |
+| Right / Left | Jump to the next / previous screen |
+| Back | Leave the app |
+
+### Updates
+
+The app checks the GitHub repository set in the settings and installs newer versions on its own, at night. The
+first update after installation may show an Android confirmation on screen: accept it with the remote. The
+version installed is shown at the bottom of the settings.
+
+---
+
+## 3. The central sources sheet
+
+This sheet tells the TV **where everything is**. It lists the links of the prices sheet, the announcements sheets
+and the photo albums. Changing a link here changes it on every TV that uses this sheet.
+
+Because it controls what the TVs display, give **Editor** rights on this sheet to a few people only.
+
+**Columns:**
+
+| Column | Required | Content |
+|---|---|---|
+| `type` | Yes | What the link is: `prices`, `announcements`, `photos` or `sponsors` (the French `prix` and `annonces` work too) |
+| `link` | Yes | The share link of the sheet or album |
+| `note` | No | Free text for the people maintaining the sheet; the TV ignores it |
+
+**How many rows of each type:**
+
+| Type | Rows | Points to |
+|---|---|---|
+| `prices` | One. If there are several, the first is used. | The prices sheet (section 4) |
+| `announcements` | Any number; their announcements are combined | An announcements sheet (section 5) |
+| `photos` | Any number; their photos are combined | A Google Photos shared album of club events (section 6) |
+| `sponsors` | One. If there are several, the first is used. | The sponsors album (section 6) |
+
+**Example:**
+
+| type | link | note |
+|---|---|---|
+| prices | https://docs.google.com/spreadsheets/d/1pbIrf5edc4PB1PlQpZ6kOAw4Cfdddoweu9p1fiLAWdw/edit | Bar prices, kept by the bar team |
+| announcements | https://docs.google.com/spreadsheets/d/1A67JQVvxsOFce4fgSUmmypvpSCzKonHee3mxjRSsCes/edit | Committee announcements |
+| announcements | https://docs.google.com/spreadsheets/d/…/edit | Youth section announcements |
+| photos | https://photos.app.goo.gl/cFLp8T9qYkMyrXzt5 | Club events |
+| photos | https://photos.app.goo.gl/… | U12 tournament, March 2027 |
+| sponsors | https://photos.app.goo.gl/vTu1capGC8hXM6Ki8 | Sponsor logos |
+
+- To stop showing an album or sheet, delete its row.
+- A row with an unknown type or a link that can't be read is skipped. **Vérifier les sources** in the TV settings
+  lists every row with its status.
+
+---
+
+## 4. The prices sheet
+
+Kept by the bar team. One row per item.
+
+**Columns:**
+
+| Column | Required | Content | Example |
+|---|---|---|---|
+| `category` | Yes | The group the item belongs to; shown as a heading | Bières pression |
+| `item` | Yes | The item's name as shown on screen | Jupiler 25 cl |
+| `price` | Yes | The price, written the Belgian way | 2,50 |
+| `highlight` | No | A short word shown as a red badge next to the item | Nouveau |
+
+**Example:**
+
+| category | item | price | highlight |
+|---|---|---|---|
+| Bières pression | Jupiler 25 cl | 2,50 | |
+| Bières pression | Bière du moment | 4,00 | Nouveau |
+| Softs | Coca-Cola | 2,20 | |
+| Snacks | Croque-monsieur | 5,00 | Promo |
+
+- **Price:** type a number such as `2,50` or `2.5`. The TV shows `2,50 €`; don't type the € sign yourself. Anything
+  that isn't a number is shown as written, e.g. `Prix libre`.
+- **Order:** categories appear in the order of their first row in the sheet; items in the order of the rows. Keep
+  the rows of one category together, and move rows to change the order on screen.
+- **Highlight:** keep it to one short word (`Nouveau`, `Promo`). Leave it empty for most items, or the badges lose
+  their effect.
+- **Long lists:** the TV places the categories in columns and splits them into pages automatically (10 seconds per
+  page). A category that doesn't fit at the bottom of a page continues on the next one, headed "(suite)".
+- A ready-made sample with 58 items is in [`samples/prices-sample.csv`](../samples/prices-sample.csv). Import it with
+  **File** → **Import** → **Upload** in Google Sheets.
+
+---
+
+## 5. The announcements sheets
+
+Announcements are events, news or promotions, shown on the Announcements screen and in the scrolling line at the
+bottom of the other screens.
+
+Several people can each keep **their own announcements sheet** (committee, youth section, bar, ...). Add one
+`announcements` row per sheet in the central sources sheet; the TV combines them and sorts them by date. All
+announcements sheets use the same columns.
+
+**Columns:**
+
+| Column | Required | Content | Example |
+|---|---|---|---|
+| `title` | Yes | The announcement's title | Bal annuel |
+| `start date` | Yes | The date, or the first day of a period, as `dd/mm/yyyy` | 14/04/2027 |
+| `end date` | No | The last day of a period, as `dd/mm/yyyy`. Leave empty for a single date. | 18/04/2027 |
+| `description` | No | One short line under the title | Salle polyvalente, 20 h |
+
+**Example:**
+
+| title | start date | end date | description |
+|---|---|---|---|
+| Bal annuel | 14/04/2027 | | Salle polyvalente, 20 h |
+| Stage de Pâques | 06/04/2027 | 10/04/2027 | U8 à U14, inscriptions au bar |
+| Happy hour | 01/01/2027 | 31/03/2027 | Tous les vendredis de 18 à 19 h |
+
+- **Past announcements disappear by themselves** the day after their date (or after the end of their period). You
+  don't need to delete them, though cleaning up now and then keeps the sheet readable.
+- **For a message with no event date** (a promotion, a reminder), use a period: the date it starts showing as
+  `start date` and the date it should stop as `end date`.
+- **Dates must read as day/month/year.** If your sheet turns `14/04/2027` into something else, set the sheet's
+  locale to Belgium or France: **File** → **Settings** → **Locale**.
+- **Keep it short:** the title and the description each show on one line; longer text is cut with "…".
+- The Announcements screen shows 4 announcements at a time; more than 4 are shown on several pages.
+
+---
+
+## 6. Photo albums and the sponsors album
+
+Both are **Google Photos shared albums**, used through their share link.
+
+**To get an album's share link:** in Google Photos, open the album → **Share** → **Create link** (or **Copy
+link**). The link looks like `https://photos.app.goo.gl/…`. Put it in the central sources sheet.
+
+Don't use a long `photos.google.com/share/…` address copied from the browser bar; use the short share link.
+
+### Event photos (`photos`)
+
+- Add or remove photos in the album as usual. The TV checks albums every 30 minutes.
+- Photos are shown in a random order, each once before any repeats, 8 seconds each.
+- The album's **title** is shown on screen with the photos, so give it a meaningful name (e.g. "Tournoi U12 · mars
+  2027").
+- Up to 200 photos per album are kept on the TV.
+- Landscape photos fill the screen best. Portrait photos are shown whole, with a blurred copy filling the sides.
+- **Videos are not shown.**
+- Remember that everyone in the clubhouse sees these photos: check that the people pictured are fine with it.
+
+### Sponsors (`sponsors`)
+
+- **One image per sponsor.** The TV shows them in the top-right corner of the screens (one every 8 seconds) and on
+  the "Nos partenaires" screen (6 per page).
+- **Use logos on a white or transparent background.** The TV trims white margins around a logo automatically.
+- Image size and quality requirements will be set during development; a good-quality logo, at least 400 pixels wide,
+  works well.
+- To add or remove a sponsor, add or remove its image in the album.
+
+---
+
+## 7. What the TV shows, and for how long
+
+The TV goes through the screens chosen in its settings, one after the other, then starts again.
+
+| Screen | Content | Time on screen |
+|---|---|---|
+| Prix du bar | The prices sheet, by category, in columns | 10 s per page |
+| Prochains matchs | The club's matches for the coming days | 10 s per page of matches; at least 15 s |
+| Résultats | The club's results for the past days | 10 s per page of results; at least 15 s |
+| Annonces | Current and upcoming announcements | 15 s per page of 4 |
+| Photos | Event photos, in full screen | 8 s per photo, up to 60 s |
+| Nos partenaires | All the sponsor logos | 5 s per page of 6; at least 15 s |
+
+- A screen with nothing to show (no announcements, no photos, ...) is skipped.
+- **Top-left:** the club logo. **Top-right:** the sponsor logo rotation (when turned on).
+- **Bottom line:** a scrolling line with the announcements, or the latest results or next matches.
+- If the internet connection drops, the TV keeps showing the last content it received.
+
+---
+
+## 8. Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| A change in a sheet doesn't appear | Wait 5 minutes. Check you edited the **first tab**. |
+| "illisible (partagée publiquement ?)" in **Vérifier les sources** | The sheet isn't shared as "Anyone with the link · Viewer". |
+| An item or announcement is missing | A required column is empty in that row, or a column name in the first row is misspelled. |
+| An announcement doesn't show | Its date is past, or the date isn't written as `dd/mm/yyyy` (check the sheet's locale). |
+| New photos don't appear | Albums are checked every 30 minutes. Check the photo is in the album linked in the central sheet. |
+| The TV shows the Google TV home screen | The app was closed (Back key or restart). Start **Club TV** from the app list. |
+| The settings don't open | Hold OK for a full second while the club screens are showing, not the Google TV home screen. |
