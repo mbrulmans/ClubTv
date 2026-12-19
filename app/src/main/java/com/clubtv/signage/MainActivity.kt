@@ -115,8 +115,10 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     }
     val today = LocalDate.now()
     val days = cfg.matchDays
-    val schedule = remember(days, today) { SampleMatches.schedule(days, today) }
-    val results = remember(days, today) { SampleMatches.results(days, today) }
+    // Sorting (SPEC 4.5): schedule soonest first; results newest first, also within a day (latest match on top).
+    // Done here, not in the data source, so it holds whatever order the federation data comes in.
+    val schedule = remember(days, today) { SampleMatches.schedule(days, today).sortedBy { it.at } }
+    val results = remember(days, today) { SampleMatches.results(days, today).sortedByDescending { it.at } }
 
     val available = cfg.preset.sections.filter { section ->
         when (section) {

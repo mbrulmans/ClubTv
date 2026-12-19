@@ -19,6 +19,39 @@ object Images {
     }
 
     /**
+     * Shrinks a logo to exactly [height] pixels, for drawing pixel for pixel without any further scaling.
+     * A single bilinear step, or the GPU's filtering, reads only a few source pixels per screen pixel: shrinking 12
+     * times made the logo's thin lines blurry. Halving repeatedly averages every source pixel (like area averaging),
+     * and when the logo is shrunk a lot, its partly covered edge pixels are reinforced, so lines thinner than one
+     * screen pixel stay visible instead of fading. Fully opaque areas are unchanged.
+     */
+    fun shrinkLogo(source: Bitmap, height: Int): Bitmap {
+        val width = max(1, Math.round(source.width * height.toFloat() / source.height))
+        val factor = source.height.toFloat() / height
+        var current = source
+        while (current.height / 2 >= height) {
+            val half = Bitmap.createScaledBitmap(current, current.width / 2, current.height / 2, true)
+            if (current !== source) current.recycle()
+            current = half
+        }
+        val sized = Bitmap.createScaledBitmap(current, width, height, true)
+        if (current !== source && current !== sized) current.recycle()
+        val boost = when {
+            factor >= 6f -> 1.6f
+            factor >= 3f -> 1.3f
+            else -> return sized
+        }
+        val pixels = IntArray(width * height)
+        sized.getPixels(pixels, 0, width, 0, 0, width, height)
+        for (i in pixels.indices) {
+            val c = pixels[i]
+            val alpha = min(255, Math.round((c ushr 24) * boost))
+            pixels[i] = (alpha shl 24) or (c and 0xFFFFFF)
+        }
+        return Bitmap.createBitmap(pixels, width, height, Bitmap.Config.ARGB_8888)
+    }
+
+    /**
      * Cuts the white or transparent margins around a logo, so the logo fills its tile.
      * The current sponsor images are squares with wide white margins (SPEC 4.4).
      */

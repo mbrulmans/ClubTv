@@ -306,15 +306,17 @@ private fun ResultRow(m: Match) {
         WhenCell(m.at.format(SHORT_DAY).capitalized(), m.at.format(TIME), timeColor = Club.Muted)
         BasicText(m.division, style = text(15, 700, Club.Muted), modifier = Modifier.width(150.dp), maxLines = 1)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TeamView(m.home, logoFirst = false) }
-        Box(Modifier.width(120.dp), contentAlignment = Alignment.Center) {
+        // Same box for every score, wide enough for "99 – 99": each side has a fixed width, the home score sits against
+        // the dash from the left and the away score from the right.
+        Box(Modifier.width(140.dp), contentAlignment = Alignment.Center) {
             Row(
-                Modifier.clip(RoundedCornerShape(8.dp)).background(Club.Ink).padding(horizontal = 16.dp, vertical = 4.dp),
+                Modifier.width(128.dp).clip(RoundedCornerShape(8.dp)).background(Club.Ink).padding(horizontal = 12.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                BasicText("$hs", style = text(24, 800, Club.White))
+                BasicText("$hs", style = text(24, 800, Club.White, align = TextAlign.End), maxLines = 1, modifier = Modifier.weight(1f))
                 BasicText("–", style = text(18, 800, Club.Soft))
-                BasicText("$aws", style = text(24, 800, Club.White))
+                BasicText("$aws", style = text(24, 800, Club.White, align = TextAlign.Start), maxLines = 1, modifier = Modifier.weight(1f))
             }
         }
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { TeamView(m.away, logoFirst = true) }
@@ -471,7 +473,7 @@ fun PhotosSection(
                 .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
         )
         Box(Modifier.padding(start = 24.dp, top = 20.dp).clip(RoundedCornerShape(12.dp)).background(Club.Card).padding(horizontal = 12.dp, vertical = 8.dp)) {
-            ClubBadge(Modifier.height(64.dp))
+            ClubBadge(72.dp)
         }
         if (sponsor != null) {
             SponsorTile(sponsor, Modifier.align(Alignment.TopEnd).padding(end = 24.dp, top = 20.dp).size(150.dp, 80.dp))
@@ -539,7 +541,7 @@ fun WaitingScreen(message: String) {
         verticalArrangement = Arrangement.spacedBy(24.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        ClubBadge(Modifier.height(220.dp))
+        ClubBadge(220.dp)
         BasicText(message, style = text(22, 600, Club.Muted))
     }
 }

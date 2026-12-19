@@ -198,8 +198,9 @@ lead; to be confirmed in Appendix A).
 **Time window** (**Decided**): set in the settings as a number of days, **default 6**. Teams play weekly, so 6 days
 avoids showing the same team twice (e.g. today's match and last week's).
 
-- Results: matches of the selected club played in the **last N days**, newest first.
-- Schedule: matches of the selected club in the **next N days**, soonest first, using the **same N** as results.
+- Results: matches of the selected club played in the **last N days**, **newest first**, by date and time: the
+  latest match is at the top, also within a day (**Decided**, 2026-12-19).
+- Schedule: matches of the selected club in the **next N days**, **soonest first** by date and time; matches at the same time in any order (**Decided**, 2026-12-19); using the **same N** as results.
   (**Decided**)
 - All teams of the club are included. (**Decided**)
 
@@ -590,6 +591,7 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | 2026-12-19 | Bottom line: no "À venir" label on announcements (not always future events). |
 | 2026-12-19 | Central sources sheet (7.1): entered in the TV settings; lists the prices, announcements, photos and sponsors links (type, link, note); no per-TV column. TVs sharing a central sheet share their sources; display options stay in each TV's settings. |
 | 2026-12-19 | Updates: automatic self-update from the GitHub repository set in the TV settings (pre-filled with mbrulmans/ClubTv); the code repository is public. First launch asks for the central sources sheet URL; app installed over adb (not on the Play Store). |
+| 2026-12-19 | Sorting: schedule soonest first (same time: any order); results newest first, also within a day. |
 | 2026-12-17 | Match data read with the public requests behind hockey.be's competition pages (no club key). Club chosen from a list in the settings. Results: date/time, division, both teams with logos, score. Schedule: date/time, division, both teams with logos, field. |
 
 ---

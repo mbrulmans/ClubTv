@@ -22,7 +22,7 @@ decisions behind it, see [`SPEC.md`](../SPEC.md).
 | Path | Content |
 |---|---|
 | `app/src/main/java/com/clubtv/signage/` | The app's Kotlin source code (below) |
-| `app/src/main/res/` | Icons, banner, club logo (`drawable/club_logo.png`), strings, themes |
+| `app/src/main/res/` | Icons, banner, club logo (`drawable-nodpi/club_logo.png`; the app makes its smaller sizes itself), strings, themes |
 | `app/src/main/assets/fonts/` | Manrope variable font (licence in `branding/Manrope-OFL.txt`) |
 | `app/build.gradle.kts` | Version number, dependencies, release signing |
 | `docs/` | User guide and this guide |
@@ -212,6 +212,11 @@ and the result of the last check.
    `MY_PACKAGE_REPLACED`, and the app brings its screen back. Starting a screen from the background requires the
    "display over other apps" permission, granted once with adb during setup (section 8).
 
+**Only while the app is on screen** (seen 2026-12-19): when Club TV is sent to the background (Back or Home on the
+remote), Android freezes it as a cached process and its timers stop, so no check runs. On a signage box the app is
+normally always in front; the planned autostart/kiosk mode will make that dependable. A check that runs while the
+app is in front is not affected.
+
 **When something fails** (no internet, GitHub down, a broken APK, a refused install): the current version keeps
 running, the error is shown in the settings, and the next check tries again. A bad release can't be "rolled back"
 (Android refuses older versions): publish a fixed version with a higher number.
@@ -266,7 +271,8 @@ All releases are signed with the release key of section 4 (SHA-256 `fa40e780…6
 | 0.1.0 | 1 | 2026-12-18 | No (debug build, installed over adb) | First test version: prices, matches and results (sample data), announcements, photos, sponsors. |
 | 0.2.0 | 2 | 2026-12-19 | No (installed over adb on the bar box) | Central sources sheet; self-update from GitHub; first build signed with the release key. Replacing 0.1.0 needed an uninstall (different key). |
 | 0.2.1 | 3 | 2026-12-19 | [v0.2.1](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.1) | Same code as 0.2.0; first GitHub release, used to test the self-update. The test showed the Q20's confirmation dialog fails, and that silent updates need the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission, missing from 0.2.0 and 0.2.1: **a TV running either of them cannot update itself** and must be reinstalled over adb (section 8). |
-| 0.2.2 | 4 | 2026-12-19 | v0.2.2 | Adds the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission: first version that can update itself silently. |
+| 0.2.2 | 4 | 2026-12-19 | [v0.2.2](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.2) | Adds the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission: first version that can update itself silently. Tested on the bar box: updated from 0.2.1 to 0.2.2 with no confirmation, and came back on screen by itself. |
+| 0.2.3 | 5 | 2026-12-19 | v0.2.3 | Results sorted newest first also within a day; schedule soonest first (sorting done in the app, whatever the data order). Score box of the results: same width for every score (up to 99 – 99). Sharper club logo in the header and photos corner: the app shrinks the logo itself to the exact pixel size needed (`Images.shrinkLogo`). Installed on the bar box over adb. |
 
 To test 0.2.2, the bar box got a one-off build of the 0.2.2 code labelled 0.2.1 (versionCode 3) over adb, installed
 with `-i com.clubtv.signage`; it is not published.
@@ -306,7 +312,8 @@ When setup is done, turn network debugging off again.
 1. Fork the repository on GitHub (keep it public, or the TVs can't read its releases without a token).
 2. Change what is specific to Hockey Namur:
    - `DEFAULT_UPDATE_REPO` in `Prefs.kt`: your `owner/repo`;
-   - the club logo `app/src/main/res/drawable/club_logo.png`, the launcher icon and banner;
+   - the club logo `app/src/main/res/drawable-nodpi/club_logo.png` (a large PNG with a transparent background; the
+     app makes the small sizes itself, see `ClubBadge` in `ui/Frame.kt`), the launcher icon and banner;
    - the club name in the screen titles (`MainActivity.kt`) and in `data/SampleMatches.kt`;
    - the club colours in `ui/Theme.kt`.
 3. Create **your own** release key (section 4); never reuse another club's. For example:

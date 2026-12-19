@@ -1,5 +1,7 @@
 package com.clubtv.signage.ui
 
+import android.graphics.BitmapFactory
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -11,7 +13,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,13 +22,18 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -52,13 +58,31 @@ fun Framed(
     }
 }
 
+/** The club logo prepared at each pixel height asked for, so it is shrunk once per size, not at every frame. */
+private val logoCache = HashMap<Int, ImageBitmap>()
+
+/**
+ * The club logo, [height] high. The app makes it from the large `club_logo.png` at exactly the number of screen
+ * pixels needed ([Images.shrinkLogo]) and draws it pixel for pixel: letting the TV shrink the large logo 12 times
+ * for the header made its thin lines blurry. Works for any logo and any screen, nothing to prepare by hand.
+ */
 @Composable
-fun ClubBadge(modifier: Modifier = Modifier) {
+fun ClubBadge(height: Dp, modifier: Modifier = Modifier) {
+    val density = LocalDensity.current
+    val resources = LocalContext.current.resources
+    val px = with(density) { height.roundToPx() }
+    val logo = remember(px) {
+        logoCache.getOrPut(px) {
+            val source = BitmapFactory.decodeResource(resources, R.drawable.club_logo)
+            Images.shrinkLogo(source, px).asImageBitmap().also { source.recycle() }
+        }
+    }
     Image(
-        painter = painterResource(R.drawable.club_logo),
+        bitmap = logo,
         contentDescription = "Hockey Namur",
-        modifier = modifier.aspectRatio(461f / 541f),
-        contentScale = ContentScale.Fit,
+        modifier = modifier.size(with(density) { logo.width.toDp() }, with(density) { logo.height.toDp() }),
+        contentScale = ContentScale.None,
+        filterQuality = FilterQuality.None,
     )
 }
 
@@ -70,7 +94,7 @@ private fun Header(title: String, subtitle: String, sponsor: ImageBitmap?) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(24.dp),
         ) {
-            ClubBadge(Modifier.height(72.dp))
+            ClubBadge(72.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 BasicText(title, style = text(34, 800, Club.Red, spacing = -0.5f), maxLines = 1)
                 BasicText(subtitle, style = text(15, 600, Club.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
