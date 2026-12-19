@@ -197,10 +197,17 @@ and the result of the last check.
    - its `versionCode` is higher than the installed one (Android refuses older versions anyway).
    The signature itself is checked by Android at install time: an APK not signed with the release key is refused.
 5. **Install** through Android's `PackageInstaller`, asking for no confirmation
-   (`USER_ACTION_NOT_REQUIRED`, Android 12 and later).
-   - Android grants that only when the app updates itself **and** it installed the previous version itself. After an
-     installation over adb, the **first** self-update therefore shows Android's confirmation dialog on the TV; accept
-     it with the remote. Later updates install silently.
+   (`USER_ACTION_NOT_REQUIRED`, Android 12 and later). Android grants that only when **all** of these hold:
+   - the app is updating **itself**;
+   - it is the **installer of record** of the installed version. After a plain `adb install` the installer is
+     empty, so the adb install must name the app as installer: `adb install -i com.clubtv.signage …` (section 8).
+     After a self-update, the app is its own installer of record, so this carries on by itself;
+   - the installed version declares the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission (in the manifest since
+     0.2.2).
+
+   Otherwise Android shows a confirmation dialog. **On the Q20 that dialog is broken**: it answers "There was a
+   problem parsing the package" and the update is abandoned (tested 2026-12-19). So on these boxes the conditions
+   above are not optional: without them, updates never install.
 6. **Restart:** Android stops the app to replace it. When the new version is in place, Android sends
    `MY_PACKAGE_REPLACED`, and the app brings its screen back. Starting a screen from the background requires the
    "display over other apps" permission, granted once with adb during setup (section 8).
@@ -234,11 +241,35 @@ running, the error is shown in the settings, and the next check tries again. A b
    - Leave **"Set as a pre-release"** unticked, or the TVs ignore it. Tick it to stage a version without
      distributing it.
    - **Publish release.**
-6. The TVs pick it up at 04:00, or 2 minutes after their app restarts. Check the result in each TV's settings.
+6. **Check the release from outside**, as a TV sees it (no sign-in):
+
+   ```powershell
+   curl.exe -s https://api.github.com/repos/mbrulmans/ClubTv/releases/latest
+   ```
+
+   The answer must show the new `tag_name` and, under `assets`, a `browser_download_url` ending in `.apk`. A
+   "Not Found" answer means there is no non-pre-release yet. Two easy mistakes on the GitHub page: the APK still
+   uploading when **Publish** is pressed (the release then has no file), and **pre-release** left ticked.
+7. The TVs pick it up at 04:00, or 2 minutes after their app restarts. Check the result in each TV's settings.
+8. Add the version to the [release history](#release-history) below.
 
 The `versionName` and the tag must agree: the TV compares the tag with its installed `versionName`, then refuses
 the APK if its `versionCode` isn't higher. A tag raised without raising `versionCode` gives an error in the settings
 rather than a broken TV.
+
+### Release history
+
+All releases are signed with the release key of section 4 (SHA-256 `fa40e780…6986c290`).
+
+| Version | versionCode | Date | Published on GitHub | Content |
+|---|---|---|---|---|
+| 0.1.0 | 1 | 2026-12-18 | No (debug build, installed over adb) | First test version: prices, matches and results (sample data), announcements, photos, sponsors. |
+| 0.2.0 | 2 | 2026-12-19 | No (installed over adb on the bar box) | Central sources sheet; self-update from GitHub; first build signed with the release key. Replacing 0.1.0 needed an uninstall (different key). |
+| 0.2.1 | 3 | 2026-12-19 | [v0.2.1](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.1) | Same code as 0.2.0; first GitHub release, used to test the self-update. The test showed the Q20's confirmation dialog fails, and that silent updates need the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission, missing from 0.2.0 and 0.2.1: **a TV running either of them cannot update itself** and must be reinstalled over adb (section 8). |
+| 0.2.2 | 4 | 2026-12-19 | v0.2.2 | Adds the `UPDATE_PACKAGES_WITHOUT_USER_ACTION` permission: first version that can update itself silently. |
+
+To test 0.2.2, the bar box got a one-off build of the 0.2.2 code labelled 0.2.1 (versionCode 3) over adb, installed
+with `-i com.clubtv.signage`; it is not published.
 
 ---
 
@@ -248,7 +279,8 @@ Over adb, from the developer's PC (see [`DEVICE.md`](../DEVICE.md) for turning o
 
 ```powershell
 adb connect <box IP>:5555
-adb install app-release.apk
+# -i: record the app as its own installer, required for silent self-updates (section 6)
+adb install -r -i com.clubtv.signage club-tv-<version>.apk
 # allow self-updates ("install unknown apps")
 adb shell appops set com.clubtv.signage REQUEST_INSTALL_PACKAGES allow
 # allow the app to come back on screen by itself after an update
@@ -260,6 +292,10 @@ The app opens on its settings: enter the central sources sheet (and the TV name,
 **Enregistrer**. Without adb, the install permission can also be given from the settings screen (**Autoriser les
 mises à jour**). Android TV usually has no screen for "display over other apps", so that one is granted with adb;
 without it the app may stay in the background after an update until it is started again.
+
+Check with `adb shell dumpsys package com.clubtv.signage | findstr installerPackageName`: it must say
+`installerPackageName=com.clubtv.signage`. A box installed without `-i` (or running 0.2.0 or 0.2.1) is fixed by
+running the `adb install -r -i …` line again with the current release; settings and content are kept.
 
 When setup is done, turn network debugging off again.
 

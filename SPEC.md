@@ -490,10 +490,11 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 - **Automatic** (**Decided**, 2026-12-19; built in 0.2.0, see docs/developer-guide.md): the TV checks the update repository on its own and installs a newer
   release without anyone touching it. Built: every night at 04:00, plus 2 minutes after the app
   starts.
-  - Android 12 allows an app to update itself silently once it installed the previous version itself; the very first
-    self-update (after the adb install) may show Android's confirmation on screen, to be accepted with the remote.
-    **To be tested on the Q20.** If silent updates turn out impossible on this box, the fallback is "device owner"
-    mode (set once with adb; needs the Google account removed from the box).
+  - Tested on the Q20 (2026-12-19): its on-screen install confirmation is broken ("problem parsing the package"),
+    so updates must be **silent**. Android 12 allows that when the app is its own installer of record (adb install
+    with `-i com.clubtv.signage`) and declares `UPDATE_PACKAGES_WITHOUT_USER_ACTION` (from 0.2.2). Details in
+    docs/developer-guide.md, section 6. Fallback if this ever stops working: "device owner" mode (set once with adb;
+    needs the Google account removed from the box).
   - Android asks once to allow "install unknown apps" for Club TV; done during setup.
   - The settings show the installed version and the result of the last check. (**Proposed**)
 - **The update repository is a TV setting** (**Decided**, 2026-12-19): the GitHub repository to read the releases

@@ -55,7 +55,7 @@ The app isn't on the Google Play Store, so it is installed once by someone with 
 
    ```
    adb connect <box IP address>:5555
-   adb install club-tv.apk
+   adb install -r -i com.clubtv.signage club-tv.apk
    ```
 
 3. Allow the app to update itself and to come back on screen after an update. With adb (see the
@@ -115,8 +115,7 @@ sources needs its own central sheet.
 ### Updates
 
 The app checks the GitHub repository set in the settings and installs newer versions on its own: 2 minutes after
-the app starts, then every night at 4:00. The
-first update after installation may show an Android confirmation on screen: accept it with the remote. The
+the app starts, then every night at 4:00, without any confirmation on screen. The
 installed version and the result of the last check are shown under "Dépôt GitHub des mises à jour" in the
 settings. How to publish a new version: see the [developer guide](developer-guide.md#7-publishing-a-new-version).
 

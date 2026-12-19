@@ -4,6 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Self-update from GitHub releases (SPEC 11). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- Android 12+: lets the app update itself without a confirmation, once it is its own installer of record.
+         Required on the Q20: its confirmation dialog fails ("problem parsing the package"). -->
+    <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <!-- Lets the app come back on screen by itself after an update; granted once during setup (user guide). -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
 

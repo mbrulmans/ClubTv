@@ -22,6 +22,11 @@ Full firmware reflashing would need the vendor's Allwinner `.img` and PhoenixSui
   Play Store, not a system app) starts with empty credentials and crashes. Consequence: Google TV Ambient Mode cannot
   authenticate, and its Google Photos setup fails with "Something went wrong" (`PhotosSetupPresenter: INTERNAL`).
 - **Some Play Store apps are "not compatible"** with this device (seen with PicDock, `kr.devdad.picdock`).
+- **The install confirmation dialog for app-initiated installs is broken** (2026-12-19): `com.android.packageinstaller`
+  answers "There was a problem parsing the package" (`Parse error when parsing manifest`) for a valid, correctly
+  signed APK. Club TV therefore updates itself silently only (see docs/developer-guide.md, section 6).
+- `pm set-installer` is refused from adb ("Caller does not have same cert"); set the installer at install time with
+  `adb install -i <package>` instead.
 - Third-party apps cannot use Google Photos via the user's account without their own verified Google OAuth project
   (Photos Library API restricted since 2025-03-31; only the Picker API remains).
 
