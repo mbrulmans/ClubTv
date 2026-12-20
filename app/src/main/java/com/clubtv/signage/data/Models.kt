@@ -28,3 +28,22 @@ data class Match(
 
 /** A downloaded event photo and the album it comes from. */
 data class PhotoRef(val file: File, val albumTitle: String?)
+
+/**
+ * A meal of the meals sheet (SPEC 4.7), available from [start] to [end] included ([end] null = that single day).
+ * [photoLink] is a canonical Google Photos link (see [com.clubtv.signage.album.MealPhotos]), or null; [photo] is the
+ * picture once it is on the TV.
+ */
+data class Meal(
+    val name: String,
+    val description: String,
+    val price: String,
+    val start: LocalDate,
+    val end: LocalDate?,
+    val highlight: String,
+    val photoLink: String?,
+    val photo: File? = null,
+) {
+    val lastDay: LocalDate get() = end ?: start
+    fun availableOn(day: LocalDate): Boolean = day >= start && day <= lastDay
+}

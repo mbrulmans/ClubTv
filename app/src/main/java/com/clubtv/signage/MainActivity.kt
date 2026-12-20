@@ -28,6 +28,7 @@ import com.clubtv.signage.data.SampleMatches
 import com.clubtv.signage.ui.AnnouncementsSection
 import com.clubtv.signage.ui.Club
 import com.clubtv.signage.ui.DesignCanvas
+import com.clubtv.signage.ui.MealsSection
 import com.clubtv.signage.ui.Fonts
 import com.clubtv.signage.ui.Framed
 import com.clubtv.signage.ui.MatchesSection
@@ -105,9 +106,11 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val config by Repo.config.collectAsState()
     val prices by Repo.prices.collectAsState()
     val announcements by Repo.announcements.collectAsState()
+    val meals by Repo.meals.collectAsState()
     val photos by Repo.photos.collectAsState()
     val sponsors by Repo.sponsors.collectAsState()
     val state by Repo.state.collectAsState()
+    val loaded by Repo.loaded.collectAsState()
 
     val cfg = config ?: run {
         WaitingScreen("Démarrage…")
@@ -127,6 +130,7 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val available = Section.entries.filter { it in cfg.sections }.filter { section ->
         when (section) {
             Section.PRICES -> prices.isNotEmpty()
+            Section.MEALS -> meals.isNotEmpty()
             Section.MATCHES -> schedule.isNotEmpty()
             Section.RESULTS -> results.isNotEmpty()
             Section.ANNOUNCEMENTS -> announcements.isNotEmpty()
@@ -174,9 +178,12 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val cursor = remember { PhotoCursor() }
     val section = current ?: run {
         WaitingScreen(
-            when (state) {
-                RepoState.NOT_CONFIGURED -> "Maintenez OK pour indiquer la feuille centrale des sources"
-                RepoState.SOURCES_UNREADABLE -> "Feuille centrale des sources illisible · maintenez OK pour la vérifier"
+            when {
+                state == RepoState.NOT_CONFIGURED -> "Maintenez OK pour indiquer la feuille centrale des sources"
+                state == RepoState.SOURCES_UNREADABLE -> "Feuille centrale des sources illisible · maintenez OK pour la vérifier"
+                // Everything was read, yet none of the checked screens has content (e.g. only "Au menu" checked and no
+                // meal today): say so, rather than "loading" forever.
+                state == RepoState.READY && loaded -> "Rien à afficher pour les écrans cochés · maintenez OK pour les réglages"
                 else -> "Chargement du contenu…"
             },
         )
@@ -188,6 +195,9 @@ private fun SignageApp(nav: SharedFlow<Int>) {
             Section.PHOTOS -> PhotosSection(photos, cursor, cfg.millis(Section.PHOTOS), sponsor, schedule.nextTicker() ?: upcoming, onDone)
             Section.PRICES -> Framed("Prix du bar", "Hockey Namur · Club-house", sponsor, upcoming ?: latest) {
                 PricesSection(prices, cfg.millis(Section.PRICES), onDone)
+            }
+            Section.MEALS -> Framed("Au menu", "Disponible aujourd’hui au club-house", sponsor, upcoming ?: latest) {
+                MealsSection(meals, stepMs = cfg.millis(Section.MEALS), onDone = onDone)
             }
             Section.MATCHES -> Framed(
                 "Prochains matchs",

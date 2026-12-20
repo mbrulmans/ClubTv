@@ -11,18 +11,23 @@ enum class Section(
     val defaultSeconds: Int,
     val minSeconds: Int,
     val maxSeconds: Int,
-    val perPage: Boolean,
+    /** What the duration counts, shown in the settings: "par page", "au total"… */
+    val unit: String,
 ) {
-    PRICES("Prix du bar", 10, 5, 120, true),
-    MATCHES("Prochains matchs", 10, 5, 120, true),
-    RESULTS("Résultats", 10, 5, 120, true),
-    ANNOUNCEMENTS("Annonces", 15, 5, 120, true),
-    PHOTOS("Photos", 60, 10, 600, false),
-    SPONSORS("Nos partenaires", 5, 5, 120, true),
+    PRICES("Prix du bar", 10, 5, 120, "par page"),
+    MEALS("Au menu", 6, 3, 60, "par plat"),
+    MATCHES("Prochains matchs", 10, 5, 120, "par page"),
+    RESULTS("Résultats", 10, 5, 120, "par page"),
+    ANNOUNCEMENTS("Annonces", 15, 5, 120, "par page"),
+    PHOTOS("Photos", 60, 10, 600, "au total"),
+    SPONSORS("Nos partenaires", 5, 5, 120, "par page"),
     ;
 
+    /** Step of this section's duration setting: 1 s when it is short (meals), else [STEP_SECONDS]. */
+    val step: Int get() = if (maxSeconds <= 60) 1 else STEP_SECONDS
+
     companion object {
-        /** Step of the duration setting, changed with the remote's left/right keys. */
+        /** Step of the duration setting, changed with the remote's left/right keys (1 s for short durations). */
         const val STEP_SECONDS = 5
     }
 }
@@ -64,7 +69,10 @@ class Prefs(context: Context) {
         updateRepo = if (sp.contains(UPDATE_REPO)) sp.getString(UPDATE_REPO, "").orEmpty() else DEFAULT_UPDATE_REPO,
     )
 
-    /** The checked sections; a TV set up with v0.2 keeps what its preset showed (Tout, Bar or Hall). */
+    /**
+     * The checked sections; a TV set up with v0.2 keeps what its preset showed (Tout, Bar or Hall). Sections added to
+     * the app after the TV's settings were last saved (e.g. "Au menu" in 0.3) come checked, so an update shows them.
+     */
     private fun loadSections(): Set<Section> {
         val stored = sp.getString(SECTIONS, null)
         val sections = if (stored != null) {
@@ -76,7 +84,10 @@ class Prefs(context: Context) {
                 else -> Section.entries.toSet()
             }
         }
-        return sections.ifEmpty { Section.entries.toSet() }
+        // Before 0.3 the list of known sections was not saved: it was the six sections of 0.2.
+        val known = sp.getString(KNOWN_SECTIONS, null)?.split(',')?.toSet() ?: SECTIONS_OF_0_2
+        val added = Section.entries.filter { it.name !in known }
+        return (sections + added).ifEmpty { Section.entries.toSet() }
     }
 
     fun save(config: Config) {
@@ -84,6 +95,7 @@ class Prefs(context: Context) {
             .putString(TV_NAME, config.tvName)
             .putString(SOURCES_SHEET, config.sourcesSheet)
             .putString(SECTIONS, Section.entries.filter { it in config.sections }.joinToString(",") { it.name })
+            .putString(KNOWN_SECTIONS, Section.entries.joinToString(",") { it.name })
             .putInt(MATCH_DAYS, config.matchDays)
             .putBoolean(SPONSORS_CORNER, config.sponsorsCorner)
             .putString(UPDATE_REPO, config.updateRepo)
@@ -98,6 +110,8 @@ class Prefs(context: Context) {
         const val TV_NAME = "tv_name"
         const val SOURCES_SHEET = "sources_sheet"
         const val SECTIONS = "sections"
+        const val KNOWN_SECTIONS = "known_sections"
+        val SECTIONS_OF_0_2 = setOf("PRICES", "MATCHES", "RESULTS", "ANNOUNCEMENTS", "PHOTOS", "SPONSORS")
         const val DURATION = "duration_"
         const val OLD_PRESET = "preset"
         const val MATCH_DAYS = "match_days"

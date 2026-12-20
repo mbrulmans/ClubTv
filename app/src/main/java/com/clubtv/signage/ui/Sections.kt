@@ -224,7 +224,7 @@ private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d MMM", FR)
 
 /** "● ━ ●   2 / 3", bottom right. */
 @Composable
-private fun PageDots(index: Int, count: Int) {
+internal fun PageDots(index: Int, count: Int) {
     Row(
         Modifier.fillMaxWidth().padding(top = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),

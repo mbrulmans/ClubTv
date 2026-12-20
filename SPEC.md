@@ -292,6 +292,51 @@ The club's sheet exists (**Decided**): "Anouncements", ID `1A67JQVvxsOFce4fgSUmm
   Meta developer app and an access token linked to the club's page/account, and may need Meta's review. This must be
   checked before choosing them.
 
+### 4.7 Meals (Decided, 2026-12-20; built in v0.3.0)
+
+The club also serves full meals, not only the snacks of the prices sheet. They get their own screen, **"Au menu"**,
+with a photo of each meal.
+
+**Source** (**Decided**): a separate Google Sheet, shared "anyone with the link, viewer", listed in the central
+sources sheet (7.1) with the type `meals` (also accepted: `repas`, `menu`). As for the announcements, several sheets
+are allowed; their meals are merged.
+
+| Column | Content | Example |
+|---|---|---|
+| name | Required | Lasagne maison |
+| description | Optional | Salade et pain |
+| price | Required, written as for the prices sheet (`15,50`; shown as `15,50 €`; text shown as written) | 15,50 |
+| start date | Required, `dd/mm/yyyy`: first day the meal is available | 19/12/2026 |
+| end date | Optional, `dd/mm/yyyy`: last day; empty = that single day | 21/12/2026 |
+| highlight | Optional, as for the prices sheet: "Nouveau", "Promo"… shown as a badge in the club colour | Nouveau |
+| photo | Optional: share link of a Google Photos photo or album (first picture used) | https://photos.app.goo.gl/… |
+
+Rules (**Proposed**):
+
+- **Availability:** a meal is shown from its start date to its end date included, and hidden outside that period,
+  so the staff decide when it appears and disappears. Meals to come are not shown.
+- Columns are found by header name; a row with no name, no price or an unreadable start date is skipped (as for
+  the other sheets).
+- **Photo:** downloaded once, sized for the screen and kept on the TV, like the album photos; checked again when the
+  link changes. A meal without a photo, or with a link that cannot be read, is still listed in the menu; it is only
+  left out of the large featured part, so the screen never shows an empty space. The settings' check button reports,
+  per row, whether the photo could be read.
+- **Screen** (**Decided**, 2026-12-20, layout B; the club has about 10 meals, too many for photo cards): two parts.
+  - Left, **the menu**: every meal available today as a row (name, badge, price), in the order of the sheet, so
+    the whole menu is readable at once. More meals than fit: pages, following the meal shown on the right.
+  - Right, **one meal at a time, large**: its photo, name, badge, description and price. It changes every few
+    seconds, and its row is highlighted in the menu. Meals without a photo are not featured, only listed.
+- **Rotation:** "Au menu" is one more section with its checkbox (5.1). Its duration is **seconds per featured meal**,
+  default 6 s, 3–60 s: each meal with a photo is featured once per pass (10 meals = 60 s). No meal with a photo:
+  the menu stays one duration per page. No meal available today = section skipped.
+- The sheet is re-read with the others (every 5 minutes).
+
+To decide (**Open**):
+
+- Serving hours within the day (e.g. lunch only, "12:00–14:00"), so the TV stops showing a meal once the kitchen is
+  closed? Not asked for now: the availability is by day.
+- Sheet sample and the club's sheet, to be created as for the prices.
+
 ## 5. Screen layout
 
 ### 5.1 Sections in rotation (Decided)
@@ -326,6 +371,7 @@ Sections available (content from section 4):
 | Results | Latest results, from the API | **Decided** |
 | Sponsors | Sponsors album | **Decided** |
 | Announcements | Announcements sheet, upcoming only, stacked (4.6) | **Decided** |
+| Au menu (meals) | Meals sheet, available today: menu list and one meal large with its photo (4.7) | **Decided**; built in v0.3.0 |
 
 Proposed rules:
 
@@ -542,7 +588,7 @@ Layout: one tab, header row, columns found by header name (as for 4.2 and 4.6). 
 
 | Column | Content | Example |
 |---|---|---|
-| type | `prices`, `announcements`, `photos` or `sponsors` | photos |
+| type | `prices`, `announcements`, `photos`, `sponsors` or `meals` (4.7) | photos |
 | link | Share link of the sheet or album (full link or ID) | https://photos.app.goo.gl/cFLp8T9qYkMyrXzt5 |
 | note | Optional, free text for the maintainers; ignored by the TV | Tournoi U12, mars 2027 |
 
@@ -715,6 +761,8 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | 2026-12-19 | Results: the score box takes the club colour (was the darkest text colour). Tested with `#00263e` on the bar box. |
 | 2026-12-19 | Club identity (name, colour, logo) read from the central sheet (6.1): proposed, postponed until another club asks for the app. |
 | 2026-12-19 | Kiosk mode dropped (the Q20's Google TV launcher keeps Home and the start-up); replaced by start on boot (v0.2.5). |
+| 2026-12-20 | Meals (4.7, proposed): separate Google Sheet (name, description, price, start/end date, highlight, Google Photos photo link), listed in the central sheet; "Au menu" section with photos. |
+| 2026-12-20 | Meals screen: layout B (menu list on the left, one meal large with its photo on the right; about 10 meals); duration per featured meal, default 6 s. Built in v0.3.0. |
 | 2026-12-17 | Match data read with the public requests behind hockey.be's competition pages (no club key). Club chosen from a list in the settings. Results: date/time, division, both teams with logos, score. Schedule: date/time, division, both teams with logos, field. |
 
 ---

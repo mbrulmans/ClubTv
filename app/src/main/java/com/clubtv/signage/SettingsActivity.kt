@@ -25,6 +25,7 @@ import com.clubtv.signage.ui.Fonts
 import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.lifecycleScope
 import com.clubtv.signage.album.AlbumCache
+import com.clubtv.signage.album.MealPhotos
 import com.clubtv.signage.data.Repo
 import com.clubtv.signage.data.Sheets
 import com.clubtv.signage.data.SourceType
@@ -142,7 +143,7 @@ class SettingsActivity : ComponentActivity() {
 
     /**
      * One focusable line per section (SPEC 5.1): OK checks or unchecks it, left/right change its duration in steps
-     * of [Section.STEP_SECONDS]. A single focus stop per line keeps the remote navigation to plain up/down.
+     * of [Section.step]. A single focus stop per line keeps the remote navigation to plain up/down.
      */
     private fun sectionLine(section: Section): View {
         val name = label("", 17f, Color.WHITE, bold = true)
@@ -163,8 +164,8 @@ class SettingsActivity : ComponentActivity() {
             }
             setOnKeyListener { _, keyCode, event ->
                 val step = when (keyCode) {
-                    KeyEvent.KEYCODE_DPAD_LEFT -> -Section.STEP_SECONDS
-                    KeyEvent.KEYCODE_DPAD_RIGHT -> Section.STEP_SECONDS
+                    KeyEvent.KEYCODE_DPAD_LEFT -> -section.step
+                    KeyEvent.KEYCODE_DPAD_RIGHT -> section.step
                     else -> return@setOnKeyListener false
                 }
                 if (event.action == KeyEvent.ACTION_DOWN) {
@@ -185,7 +186,7 @@ class SettingsActivity : ComponentActivity() {
             val (name, duration) = views
             name.text = (if (on) "☑  " else "☐  ") + section.label
             name.setTextColor(if (on) Color.WHITE else muted)
-            duration.text = "‹  ${durationText(seconds.getValue(section))} " + (if (section.perPage) "par page" else "au total") + "  ›"
+            duration.text = "‹  ${durationText(seconds.getValue(section))} " + section.unit + "  ›"
             // The duration is kept for an unchecked section, but greyed out (SPEC 5.1).
             duration.setTextColor(if (on) Color.WHITE else hintColor)
         }
@@ -263,6 +264,7 @@ class SettingsActivity : ComponentActivity() {
                         row.type == SourceType.ANNOUNCEMENTS -> sheetStatus(row.target) {
                             Sheets.parseAnnouncements(it).size.let { n -> "$n annonce(s) affichée(s)" }
                         }
+                        row.type == SourceType.MEALS -> mealsStatus(row.target)
                         else -> albumStatus(AlbumCache(tmp, row.target, 1, 1))
                     }
                     out += "  Ligne ${row.line} · $what : $result"
@@ -282,6 +284,23 @@ class SettingsActivity : ComponentActivity() {
         "OK · ${page.photos.size} image(s)" + (page.title?.let { " · « $it »" } ?: "")
     } catch (e: IOException) {
         "introuvable ou vide (${e.message})"
+    }
+
+    /** A meals sheet (SPEC 4.7): number of meals, those available today, and whether each photo can be read. */
+    private fun mealsStatus(id: String): String = sheetStatus(id) { csv ->
+        val all = Sheets.parseMeals(csv, today = null)
+        val today = all.count { it.availableOn(java.time.LocalDate.now()) }
+        val photos = all.mapNotNull { meal ->
+            val link = meal.photoLink ?: return@mapNotNull null
+            val result = MealPhotos.problem(link)?.let { "photo ignorée : $it" } ?: try {
+                MealPhotos.pick(link)
+                "photo OK"
+            } catch (e: IOException) {
+                "photo illisible (${e.message})"
+            }
+            "\n      « ${meal.name} » : $result"
+        }
+        "${all.size} repas, $today disponible(s) aujourd’hui" + photos.joinToString("")
     }
 
     private fun sheetStatus(id: String, describe: (String) -> String): String {

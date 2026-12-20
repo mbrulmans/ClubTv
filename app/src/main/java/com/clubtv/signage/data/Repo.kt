@@ -8,6 +8,7 @@ import com.clubtv.signage.Config
 import com.clubtv.signage.Prefs
 import com.clubtv.signage.album.AlbumCache
 import com.clubtv.signage.album.AlbumId
+import com.clubtv.signage.album.MealPhotos
 import com.clubtv.signage.ui.Images
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -42,8 +43,12 @@ object Repo {
     val config: StateFlow<Config?> = _config
 
     val state = MutableStateFlow(RepoState.STARTING)
+    /** True once every source has been read at least once (or loaded from the TV's copy): an empty screen list is real. */
+    val loaded = MutableStateFlow(false)
     val prices = MutableStateFlow<List<PriceCategory>>(emptyList())
     val announcements = MutableStateFlow<List<Announcement>>(emptyList())
+    /** Meals available today, with their photo once downloaded (SPEC 4.7). */
+    val meals = MutableStateFlow<List<Meal>>(emptyList())
     val photos = MutableStateFlow<List<PhotoRef>>(emptyList())
     val sponsors = MutableStateFlow<List<ImageBitmap>>(emptyList())
 
@@ -76,7 +81,7 @@ object Repo {
             val config = _config.value ?: Prefs(context).load()
             val sources = readSources(config, sheetDir)
             if (sources != null) {
-                refreshSheets(sources, sheetDir)
+                refreshSheets(sources, sheetDir, files)
                 val albumSet = sources.photos + sources.sponsors
                 val now = System.currentTimeMillis()
                 if (forced || albumSet != lastAlbumSet || now - lastAlbums >= ALBUMS_EVERY_MS) {
@@ -84,6 +89,7 @@ object Repo {
                     lastAlbums = now
                     lastAlbumSet = albumSet
                 }
+                loaded.value = true
             }
             forced = withTimeoutOrNull(SHEETS_EVERY_MS) { wake.receive() } != null
         }
@@ -118,8 +124,10 @@ object Repo {
         state.value = RepoState.READY
         sources.prices?.let { cachedSheet(sheetDir, "prices", it) }?.let { prices.value = Sheets.parsePrices(it) }
         announcements.value = mergeAnnouncements(sources.announcements.map { cachedSheet(sheetDir, "announcements", it) })
+        meals.value = withPhotos(mergeMeals(sources.meals.map { cachedSheet(sheetDir, "meals", it) }), files)
         publishPhotos(sources, files)
         publishSponsors(sources, files)
+        loaded.value = true
     }
 
     // ------------------------------------------------------------ content sheets
@@ -129,7 +137,7 @@ object Repo {
     private fun cachedSheet(sheetDir: File, kind: String, id: String): String? =
         sheetFile(sheetDir, kind, id).takeIf { it.isFile }?.readText()
 
-    private fun refreshSheets(sources: Sources, sheetDir: File) {
+    private fun refreshSheets(sources: Sources, sheetDir: File, files: File) {
         val pricesId = sources.prices
         prices.value = pricesId
             ?.let { fetchSheet(it, sheetFile(sheetDir, "prices", it)) ?: cachedSheet(sheetDir, "prices", it) }
@@ -141,14 +149,30 @@ object Repo {
             fetchSheet(id, sheetFile(sheetDir, "announcements", id)) ?: cachedSheet(sheetDir, "announcements", id)
         }
         announcements.value = mergeAnnouncements(csvs)
+        // Meals (SPEC 4.7): several sheets merged, like the announcements; filtered on today's date at every pass.
+        val mealCsvs = sources.meals.map { id ->
+            fetchSheet(id, sheetFile(sheetDir, "meals", id)) ?: cachedSheet(sheetDir, "meals", id)
+        }
+        val today = mergeMeals(mealCsvs)
+        MealPhotos(File(files, "meals")).sync(today.mapNotNull { it.photoLink }.filter { MealPhotos.normalize(it) != null })
+        meals.value = withPhotos(today, files)
 
         val kept = (listOfNotNull(pricesId?.let { sheetFile(sheetDir, "prices", it) }) +
-            sources.announcements.map { sheetFile(sheetDir, "announcements", it) }).map { it.name }.toSet()
+            sources.announcements.map { sheetFile(sheetDir, "announcements", it) } +
+            sources.meals.map { sheetFile(sheetDir, "meals", it) }).map { it.name }.toSet()
         sheetDir.listFiles()?.forEach { if (!it.name.startsWith("sources-") && it.name !in kept) it.delete() }
     }
 
     private fun mergeAnnouncements(csvs: List<String?>): List<Announcement> =
         csvs.filterNotNull().flatMap { Sheets.parseAnnouncements(it) }.sortedBy { it.start }
+
+    private fun mergeMeals(csvs: List<String?>): List<Meal> = csvs.filterNotNull().flatMap { Sheets.parseMeals(it) }
+
+    /** Each meal with its photo file when it is on the TV. */
+    private fun withPhotos(list: List<Meal>, files: File): List<Meal> {
+        val store = MealPhotos(File(files, "meals"))
+        return list.map { meal -> meal.copy(photo = meal.photoLink?.let(store::file)) }
+    }
 
     private fun fetchSheet(id: String, cache: File): String? = try {
         Sheets.fetch(id).also { cache.writeText(it) }

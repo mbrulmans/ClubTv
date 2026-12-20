@@ -1,5 +1,6 @@
 package com.clubtv.signage.data
 
+import com.clubtv.signage.album.MealPhotos
 import com.clubtv.signage.net.Http
 import java.io.IOException
 import java.time.LocalDate
@@ -8,7 +9,7 @@ import java.time.format.DateTimeParseException
 import java.util.Locale
 
 /**
- * Reads the club's published Google Sheets (SPEC 4.2 and 4.6).
+ * Reads the club's published Google Sheets (SPEC 4.2, 4.6 and 4.7).
  * A sheet shared "anyone with the link, viewer" can be exported as CSV without signing in; only the first tab is read.
  * Columns are found by their header name, so maintainers can reorder them or add their own.
  */
@@ -66,6 +67,36 @@ object Sheets {
         }.filter { it.lastDay >= today }.sortedBy { it.start }
     }
 
+
+    /**
+     * The meals of a meals sheet (SPEC 4.7), in sheet order. With [today], only the meals available that day; without
+     * it, every valid row (for the settings' check). A row needs a name, a price and a readable start date.
+     */
+    fun parseMeals(csv: String, today: LocalDate? = LocalDate.now()): List<Meal> {
+        val (columns, rows) = table(csv) ?: return emptyList()
+        val name = columns["name"] ?: return emptyList()
+        val price = columns["price"] ?: return emptyList()
+        val start = columns["start date"] ?: return emptyList()
+        val end = columns["end date"]
+        val description = columns["description"]
+        val highlight = columns["highlight"]
+        val photo = columns["photo"]
+        return rows.mapNotNull { row ->
+            val title = row.cell(name)
+            val value = row.cell(price)
+            val from = parseDate(row.cell(start)) ?: return@mapNotNull null
+            if (title.isEmpty() || value.isEmpty()) return@mapNotNull null
+            Meal(
+                name = title,
+                description = description?.let { row.cell(it) }.orEmpty(),
+                price = formatPrice(value),
+                start = from,
+                end = end?.let { parseDate(row.cell(it)) }?.takeIf { it > from },
+                highlight = highlight?.let { row.cell(it) }.orEmpty(),
+                photoLink = photo?.let { row.cell(it) }?.takeIf { it.isNotEmpty() }?.let { MealPhotos.normalize(it) ?: it },
+            )
+        }.filter { today == null || it.availableOn(today) }
+    }
     /** `2,50` or `2.5` becomes `2,50 €`; anything that is not a number is shown as written. */
     fun formatPrice(raw: String): String {
         val cleaned = raw.replace("€", "").replace(' ', ' ').trim()

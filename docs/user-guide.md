@@ -18,9 +18,10 @@ This guide covers:
 3. [The central sources sheet](#3-the-central-sources-sheet)
 4. [The prices sheet](#4-the-prices-sheet)
 5. [The announcements sheets](#5-the-announcements-sheets)
-6. [Photo albums and the sponsors album](#6-photo-albums-and-the-sponsors-album)
-7. [What the TV shows, and for how long](#7-what-the-tv-shows-and-for-how-long)
-8. [Troubleshooting](#8-troubleshooting)
+6. [The meals sheets](#6-the-meals-sheets)
+7. [Photo albums and the sponsors album](#7-photo-albums-and-the-sponsors-album)
+8. [What the TV shows, and for how long](#8-what-the-tv-shows-and-for-how-long)
+9. [Troubleshooting](#9-troubleshooting)
 
 > **Version note.** Matches and results still show sample data.
 
@@ -91,7 +92,7 @@ Anyone holding the remote can open the settings, so keep the remote out of reach
 |---|---|
 | Nom de cette TV | A name for this TV, e.g. "TV Bar". Shown at the top of the settings. |
 | Feuille centrale des sources | The link (or ID) of the central sources sheet (section 3). Required. |
-| Sections affichées | One line per screen (Prix du bar, Prochains matchs, Résultats, Annonces, Photos, Nos partenaires). **OK** checks or unchecks the screen; **← →** change its duration in steps of 5 s (see section 7). At least one screen must stay checked. An unchecked screen keeps its duration, greyed out. |
+| Sections affichées | One line per screen (Prix du bar, Au menu, Prochains matchs, Résultats, Annonces, Photos, Nos partenaires). **OK** checks or unchecks the screen; **← →** change its duration in steps of 5 s, 1 s for Au menu (see section 8). At least one screen must stay checked. An unchecked screen keeps its duration, greyed out. |
 | Matchs et résultats : nombre de jours | How many days of matches (ahead) and results (back) to show. Default 6, from 1 to 30. |
 | Logos sponsors dans le coin | Shows the sponsor logos in the top-right corner, one every 8 seconds. |
 | Dépôt GitHub des mises à jour | Where the app looks for new versions, e.g. `mbrulmans/ClubTv`. Leave empty to turn updates off. |
@@ -134,7 +135,7 @@ Because it controls what the TVs display, give **Editor** rights on this sheet t
 
 | Column | Required | Content |
 |---|---|---|
-| `type` | Yes | What the link is: `prices`, `announcements`, `photos` or `sponsors` (the French `prix` and `annonces` work too) |
+| `type` | Yes | What the link is: `prices`, `announcements`, `photos`, `sponsors` or `meals` (the French `prix`, `annonces` and `repas` work too) |
 | `link` | Yes | The share link of the sheet or album |
 | `note` | No | Free text for the people maintaining the sheet; the TV ignores it |
 
@@ -144,8 +145,9 @@ Because it controls what the TVs display, give **Editor** rights on this sheet t
 |---|---|---|
 | `prices` | One. If there are several, the first is used. | The prices sheet (section 4) |
 | `announcements` | Any number; their announcements are combined | An announcements sheet (section 5) |
-| `photos` | Any number; their photos are combined | A Google Photos shared album of club events (section 6) |
-| `sponsors` | One. If there are several, the first is used. | The sponsors album (section 6) |
+| `photos` | Any number; their photos are combined | A Google Photos shared album of club events (section 7) |
+| `sponsors` | One. If there are several, the first is used. | The sponsors album (section 7) |
+| `meals` (or `repas`, `menu`) | Any number; their meals are combined | A meals sheet (section 6) |
 
 **Example:**
 
@@ -236,7 +238,52 @@ announcements sheets use the same columns.
 
 ---
 
-## 6. Photo albums and the sponsors album
+## 6. The meals sheets
+
+The meals served at the club-house (full meals, not the snacks of the prices sheet) are shown on the **Au menu**
+screen: the whole menu of the day as a list on the left, and one meal at a time, large, with its photo, on the right.
+
+Add one `meals` row per meals sheet in the central sources sheet. Several sheets are combined, like the
+announcements.
+
+**Columns:**
+
+| Column | Required | Content | Example |
+|---|---|---|---|
+| `name` | Yes | The meal's name | Lasagne maison |
+| `description` | No | One or two short lines, shown with the photo | Salade verte et pain |
+| `price` | Yes | As in the prices sheet: `15,50` is shown as `15,50 €`; text is shown as written | 15,50 |
+| `start date` | Yes | First day the meal is available, as `dd/mm/yyyy` | 19/12/2026 |
+| `end date` | No | Last day it is available, as `dd/mm/yyyy`. Leave empty for a single day. | 21/12/2026 |
+| `highlight` | No | As in the prices sheet: "Nouveau", "Promo"… shown as a badge | Nouveau |
+| `photo` | No | Google Photos share link of the meal's photo (see below) | https://photos.app.goo.gl/… |
+
+**Example:**
+
+| name | description | price | start date | end date | highlight | photo |
+|---|---|---|---|---|---|---|
+| Lasagne maison | Salade verte et pain | 15,50 | 19/12/2026 | 21/12/2026 | Nouveau | https://photos.app.goo.gl/… |
+| Vol-au-vent | Frites ou riz | 16,50 | 15/12/2026 | 31/12/2026 | Promo | |
+| Boulettes sauce tomate | Avec frites | 14,00 | 20/12/2026 | | | https://photos.app.goo.gl/… |
+
+A ready-made example is in the repository: `samples/meals-sample.csv` (**File** → **Import** in Google Sheets).
+
+- **Availability:** a meal is shown from its start date to its end date, both included, and hidden outside that
+  period. Past meals disappear by themselves; meals to come are not shown yet.
+- **The photo:** in Google Photos, open the photo and choose **Share** → **Create link**, then paste the link in the
+  `photo` cell. A link to a shared album also works (its first photo is used), and so does a link to one photo
+  inside a shared album. A private link (`photos.google.com/album/…`) does not work: use the share link.
+- **Without a photo**, or with a link that cannot be read, the meal is still in the menu list; it is only left out of
+  the large part on the right. **Vérifier les sources** in the settings says, for each meal, whether its photo can
+  be read.
+- The TV downloads each photo once and keeps it. To change a meal's photo, put a new link in the cell.
+- **Keep names short:** a name that does not fit on one line is cut with "…".
+- **Duration** (settings): seconds per meal shown large, 6 s by default. Each meal with a photo is shown large once
+  per pass, so 10 meals with photos take about a minute.
+
+---
+
+## 7. Photo albums and the sponsors album
 
 Both are **Google Photos shared albums**, used through their share link.
 
@@ -271,7 +318,7 @@ your private view of the album and the TV can't open it. **Vérifier les sources
 
 ---
 
-## 7. What the TV shows, and for how long
+## 8. What the TV shows, and for how long
 
 The TV goes through the screens checked in its settings, in the order below, one after the other, then starts again.
 Each screen's duration is set in the settings: for most screens it is the time **per page**, and a screen shows
@@ -280,13 +327,15 @@ all its pages once in each pass, so a long list stays longer. For photos it is t
 | Screen | Content | Duration setting | Default | Range |
 |---|---|---|---|---|
 | Prix du bar | The prices sheet, by category, in columns | per page | 10 s | 5–120 s |
+| Au menu | The meals available today, one shown large with its photo (section 6) | per meal shown large | 6 s | 3–60 s |
 | Prochains matchs | The club's matches for the coming days | per page of matches | 10 s | 5–120 s |
 | Résultats | The club's results for the past days | per page of results | 10 s | 5–120 s |
 | Annonces | Current and upcoming announcements (4 per page) | per page | 15 s | 5–120 s |
 | Photos | Event photos, in full screen, one every 8 s | total | 60 s | 10–600 s |
 | Nos partenaires | All the sponsor logos (6 per page) | per page | 5 s | 5–120 s |
 
-- A screen with nothing to show (no announcements, no photos, ...) is skipped.
+- A screen with nothing to show (no announcements, no photos, ...) is skipped. If none of the checked screens has
+  anything to show, the TV says "Rien à afficher pour les écrans cochés" (section 9).
 - Photos: each photo is shown once per pass. An album with fewer photos than fit in the total time makes the screen
   shorter (e.g. 3 photos = 24 s).
 - **Top-left:** the club logo. **Top-right:** the sponsor logo rotation (when turned on).
@@ -314,7 +363,7 @@ Because the list is checked from the top, a win by 5 or more always shows 🔥�
 
 ---
 
-## 8. Troubleshooting
+## 9. Troubleshooting
 
 | Problem | What to check |
 |---|---|
@@ -325,3 +374,7 @@ Because the list is checked from the top, a win by 5 or more always shows 🔥�
 | New photos don't appear | Albums are checked every 30 minutes. Check the photo is in the album linked in the central sheet. |
 | The TV shows the Google TV home screen | Just after power-on: wait about 2 minutes, the app opens by itself. Otherwise the app was closed (Back or Home key): start **Club TV** from the app list, or restart the box. If it never opens by itself, check the second permission of section 1, step 3. |
 | The settings don't open | Hold OK for a full second while the club screens are showing, not the Google TV home screen. |
+| "Chargement du contenu…" stays on screen | The TV is still reading the sheets and albums, which takes up to a minute after start-up, longer with many new photos. If it lasts, check the internet connection. |
+| "Rien à afficher pour les écrans cochés" | Everything was read, but none of the screens checked in the settings has anything to show: e.g. only **Au menu** is checked and no meal is available today, or only **Photos** and the album link doesn't work. Hold OK and check more screens, or fill the sheet behind the checked screen. |
+| A meal is missing from **Au menu** | Today is outside its start and end dates, or its name, price or start date is empty or unreadable. |
+| A meal is never shown large | It has no photo, or its photo link can't be read: **Vérifier les sources** says why for each meal (section 6). |

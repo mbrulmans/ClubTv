@@ -6,7 +6,7 @@ import java.util.Locale
 
 /** The kinds of source the central sheet can list (SPEC 7.1). */
 enum class SourceType(val label: String) {
-    PRICES("Prix"), ANNOUNCEMENTS("Annonces"), PHOTOS("Photos"), SPONSORS("Sponsors"),
+    PRICES("Prix"), ANNOUNCEMENTS("Annonces"), PHOTOS("Photos"), SPONSORS("Sponsors"), MEALS("Repas"),
 }
 
 /**
@@ -15,7 +15,7 @@ enum class SourceType(val label: String) {
  */
 data class SourceRow(val line: Int, val type: SourceType?, val link: String, val target: String?, val problem: String?)
 
-/** What the central sources sheet says: where the prices, announcements, photos and sponsors are. */
+/** What the central sources sheet says: where the prices, announcements, photos, sponsors and meals are. */
 data class Sources(val rows: List<SourceRow>) {
 
     private fun targets(type: SourceType) = rows.filter { it.type == type }.mapNotNull { it.target }.distinct()
@@ -24,9 +24,10 @@ data class Sources(val rows: List<SourceRow>) {
     val prices: String? get() = targets(SourceType.PRICES).firstOrNull()
     val sponsors: String? get() = targets(SourceType.SPONSORS).firstOrNull()
 
-    /** Any number of announcements sheets and event albums, merged. */
+    /** Any number of announcements sheets, event albums and meals sheets, merged. */
     val announcements: List<String> get() = targets(SourceType.ANNOUNCEMENTS)
     val photos: List<String> get() = targets(SourceType.PHOTOS)
+    val meals: List<String> get() = targets(SourceType.MEALS)
 
     companion object {
 
@@ -49,7 +50,7 @@ data class Sources(val rows: List<SourceRow>) {
             val type = typeOf(kind) ?: return SourceRow(line, null, url, null, "type inconnu « $kind »")
             if (url.isEmpty()) return SourceRow(line, type, url, null, "lien manquant")
             return when (type) {
-                SourceType.PRICES, SourceType.ANNOUNCEMENTS -> {
+                SourceType.PRICES, SourceType.ANNOUNCEMENTS, SourceType.MEALS -> {
                     val id = Sheets.normalizeId(url)
                     SourceRow(line, type, url, id, if (id == null) "lien de feuille Google non reconnu" else null)
                 }
@@ -67,6 +68,7 @@ data class Sources(val rows: List<SourceRow>) {
                 "announcement", "annonce" -> SourceType.ANNOUNCEMENTS
                 "photo" -> SourceType.PHOTOS
                 "sponsor" -> SourceType.SPONSORS
+                "meal", "repa", "menu" -> SourceType.MEALS
                 else -> null
             }
         }

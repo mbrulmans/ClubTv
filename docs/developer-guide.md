@@ -40,15 +40,16 @@ decisions behind it, see [`SPEC.md`](../SPEC.md).
 |---|---|
 | `MainActivity.kt` | The signage screen: rotates through the sections; remote keys (hold OK = settings) |
 | `SettingsActivity.kt` | The settings screen (plain Android views, for reliable remote focus) |
-| `Prefs.kt` | Stored settings (`Config`), sections and presets |
+| `Prefs.kt` | Stored settings (`Config`); the sections with their duration settings (`Section`) |
 | `data/Repo.kt` | Background loop: reads the central sheet and every source it lists; local cache for offline use |
 | `data/Sources.kt` | Parses the central sources sheet |
-| `data/Sheets.kt` | Reads public Google Sheets as CSV; prices and announcements parsers |
+| `data/Sheets.kt` | Reads public Google Sheets as CSV; prices, announcements and meals parsers |
 | `data/SampleMatches.kt` | Sample matches and results (until the federation data is connected) |
-| `album/` | Reads Google Photos shared albums (no API: parses the share page) and keeps a local copy |
-| `ui/` | Compose screens, theme, fonts, layout of the prices pages |
+| `album/` | Reads Google Photos shared albums (no API: parses the share page) and keeps a local copy; `MealPhotos.kt`: one photo per meal |
+| `ui/` | Compose screens (`Sections.kt`, `Meals.kt` for "Au menu"), theme, fonts, layout of the prices pages |
 | `update/Updater.kt` | Self-update from GitHub releases (section 6) |
 | `update/UpdateReceiver.kt` | Installer results; brings the app back on screen after an update |
+| `BootReceiver.kt` | Opens the signage when the box has started (start on boot) |
 | `net/Http.kt` | Minimal HTTP GET |
 
 ---
@@ -275,6 +276,7 @@ All releases are signed with the release key of section 4 (SHA-256 `fa40e780…6
 | 0.2.3 | 5 | 2026-12-19 | No (installed over adb on the bar box; skipped on GitHub, its changes are in 0.2.4) | Results sorted newest first also within a day; schedule soonest first (sorting done in the app, whatever the data order). Score box of the results: same width for every score (up to 99 – 99). Sharper club logo in the header and photos corner: the app shrinks the logo itself to the exact pixel size needed (`Images.shrinkLogo`). Installed on the bar box over adb. |
 | 0.2.4 | 6 | 2026-12-19 | [v0.2.4](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.4) | Match, result and announcement rows alternate white / light tint (`Club.CardAlt`), visible on low-contrast TVs. Result icons depending on the score instead of the win/draw/loss chip (user guide, section 7). Sample results cover every icon. Settings: one checkbox per section and a duration per section (`Section`, `Config.sections` / `durations`), replacing the Tout / Bar / Hall presets; a TV coming from 0.2.x keeps what its preset showed. The fixed 15 s minimum per section is gone. Photos: no caption bottom-left (album name and counter removed). Colours: one club colour (`Club.base`), every other colour calculated from it (`Hsl`), the settings screen included. Score box of the results in the club colour. Installed on the bar box over adb. |
 | 0.2.5 | 7 | 2026-12-19 | not yet | Start on boot: `BootReceiver` opens the signage on `BOOT_COMPLETED` (permission `RECEIVE_BOOT_COMPLETED`; uses the "display over other apps" permission already granted at setup). Tested on the bar box: the app came up by itself about 2 minutes after a restart. Kiosk mode (the app as home screen) was tested and dropped: the Q20 refuses it. |
+| 0.3.0 | 8 | 2026-12-20 | not yet | "Au menu" screen (SPEC 4.7): meals sheets (`meals` rows in the central sheet; name, description, price, start/end date, highlight, Google Photos photo link). Layout: the day's menu as a list on the left, one meal at a time large with its photo on the right (`ui/Meals.kt`); photos downloaded once (`album/MealPhotos.kt`). Settings: "Au menu" checkbox, duration per meal shown large (default 6 s, 1 s steps); sections added by an update come checked on TVs that already had settings (`known_sections`). Check button reports each meal photo. Sample: `samples/meals-sample.csv`. Waiting screen: "Rien à afficher pour les écrans cochés" once everything was read and no checked section has content (was "Chargement du contenu…" forever; `Repo.loaded`). |
 
 To test 0.2.2, the bar box got a one-off build of the 0.2.2 code labelled 0.2.1 (versionCode 3) over adb, installed
 with `-i com.clubtv.signage`; it is not published.
