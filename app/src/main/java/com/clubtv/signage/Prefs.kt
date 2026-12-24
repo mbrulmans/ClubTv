@@ -48,6 +48,8 @@ data class Config(
     val matchRows: Int,
     /** The club as hockey.be names it (e.g. "Namur"): its matches and results are shown (SPEC 4.5); empty = none. */
     val club: String,
+    /** Subtitle of the "Prix du bar" screen (SPEC 4.2), e.g. "Hockey Namur · Club-house"; empty = none. */
+    val pricesSubtitle: String,
     val sponsorsCorner: Boolean,
     /** GitHub repository the app updates itself from (SPEC 11), `owner/repo`; empty = no updates. */
     val updateRepo: String,
@@ -71,6 +73,7 @@ class Prefs(context: Context) {
         matchDays = sp.getInt(MATCH_DAYS, 6),
         matchRows = sp.getInt(MATCH_ROWS, DEFAULT_MATCH_ROWS).coerceIn(MATCH_ROWS_MIN, MATCH_ROWS_MAX),
         club = if (sp.contains(CLUB)) sp.getString(CLUB, "").orEmpty() else DEFAULT_CLUB,
+        pricesSubtitle = if (sp.contains(PRICES_SUBTITLE)) sp.getString(PRICES_SUBTITLE, "").orEmpty() else DEFAULT_PRICES_SUBTITLE,
         sponsorsCorner = sp.getBoolean(SPONSORS_CORNER, true),
         updateRepo = if (sp.contains(UPDATE_REPO)) sp.getString(UPDATE_REPO, "").orEmpty() else DEFAULT_UPDATE_REPO,
     )
@@ -105,6 +108,7 @@ class Prefs(context: Context) {
             .putInt(MATCH_DAYS, config.matchDays)
             .putInt(MATCH_ROWS, config.matchRows)
             .putString(CLUB, config.club)
+            .putString(PRICES_SUBTITLE, config.pricesSubtitle)
             .putBoolean(SPONSORS_CORNER, config.sponsorsCorner)
             .putString(UPDATE_REPO, config.updateRepo)
             // Replaced settings: the preset of version 0.2, the sources of version 0.1 (now in the central sheet).
@@ -126,6 +130,7 @@ class Prefs(context: Context) {
         const val MATCH_ROWS = "match_rows"
         const val CLUB = "club"
         const val DEFAULT_CLUB = "Namur"
+        const val PRICES_SUBTITLE = "prices_subtitle"
         const val SPONSORS_CORNER = "sponsors_corner"
         const val UPDATE_REPO = "update_repo"
         const val DEFAULT_UPDATE_REPO = "mbrulmans/ClubTv"
@@ -136,3 +141,6 @@ class Prefs(context: Context) {
 const val DEFAULT_MATCH_ROWS = 8
 const val MATCH_ROWS_MIN = 5
 const val MATCH_ROWS_MAX = 10
+
+/** Subtitle of the "Prix du bar" screen until it is changed in the settings. */
+const val DEFAULT_PRICES_SUBTITLE = "Hockey Namur · Club-house"

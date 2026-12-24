@@ -61,6 +61,7 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var matchDays: EditText
     private lateinit var matchRows: EditText
     private lateinit var club: EditText
+    private lateinit var pricesSubtitle: EditText
     private lateinit var updateRepo: EditText
     private lateinit var status: TextView
     private lateinit var scroller: ScrollView
@@ -97,6 +98,10 @@ class SettingsActivity : ComponentActivity() {
         sourcesSheet = field(
             column, "Feuille centrale des sources (Google Sheet)", "Lien ou ID de la feuille",
             config.sourcesSheet,
+        )
+        pricesSubtitle = field(
+            column, "Sous-titre de « Prix du bar »", "ex. $DEFAULT_PRICES_SUBTITLE (vide = aucun)",
+            config.pricesSubtitle,
         )
         club = field(
             column, "Club sur hockey.be (matchs et résultats)", "ex. Namur, écrit comme sur hockey.be (vide = aucun)",
@@ -231,7 +236,8 @@ class SettingsActivity : ComponentActivity() {
             durations = seconds.toMap(),
             matchDays = days,
             matchRows = rows,
-            club =club.text.toString().trim(),
+            club = club.text.toString().trim(),
+            pricesSubtitle = pricesSubtitle.text.toString().trim(),
             sponsorsCorner = corner,
             updateRepo = repo,
         )

@@ -86,6 +86,8 @@ Rules:
 - Price (**Proposed**): a number in the sheet, written the Belgian way (`2,50`); the TV shows it as `2,50 €`. A
   price that cannot be read as a number is shown as written (e.g. "Prix libre").
 - Columns are found by header name, as for the announcements sheet (4.6). (**Proposed**)
+- The subtitle under the screen title ("Hockey Namur · Club-house") is a setting per TV, "Sous-titre de « Prix du bar »"; empty
+  shows no subtitle. (**Decided**, 2026-12-24)
 
 Sample (2026-12-18): `samples/prices-sample.csv`, 58 items in 7 categories (draught beers, bottled beers, softs,
 wines, hot drinks, snacks, food), with two "Nouveau" and one "Promo" highlight, to import into a Google Sheet for

@@ -79,7 +79,7 @@ fun ClubBadge(height: Dp, modifier: Modifier = Modifier) {
     }
     Image(
         bitmap = logo,
-        contentDescription = "Hockey Namur",
+        contentDescription = "Logo du club",
         modifier = modifier.size(with(density) { logo.width.toDp() }, with(density) { logo.height.toDp() }),
         contentScale = ContentScale.None,
         filterQuality = FilterQuality.None,
@@ -97,7 +97,10 @@ private fun Header(title: String, subtitle: String, sponsor: ImageBitmap?) {
             ClubBadge(72.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 BasicText(title, style = text(34, 800, Club.Primary, spacing = -0.5f), maxLines = 1)
-                BasicText(subtitle, style = text(15, 600, Club.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // An empty subtitle (e.g. the prices subtitle cleared in the settings) leaves no blank line.
+                if (subtitle.isNotBlank()) {
+                    BasicText(subtitle, style = text(15, 600, Club.Muted), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
             if (sponsor != null) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {

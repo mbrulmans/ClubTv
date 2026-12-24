@@ -93,6 +93,7 @@ Anyone holding the remote can open the settings, so keep the remote out of reach
 | Nom de cette TV | A name for this TV, e.g. "TV Bar". Shown at the top of the settings. |
 | Feuille centrale des sources | The link (or ID) of the central sources sheet (section 3). Required. |
 | Sections affichées | One line per screen (Prix du bar, Au menu, Prochains matchs, Résultats, Annonces, Photos, Nos partenaires). **OK** checks or unchecks the screen; **← →** change its duration in steps of 5 s, 1 s for Au menu (see section 8). At least one screen must stay checked. An unchecked screen keeps its duration, greyed out. |
+| Sous-titre de « Prix du bar » | The line under the title of the prices screen. Default "Hockey Namur · Club-house". Empty: no subtitle. |
 | Club sur hockey.be | The club whose matches and results are shown, written as on hockey.be (e.g. "Namur"). Case and accents do not matter. Empty: no matches or results. Default "Namur". |
 | Matchs et résultats : nombre de jours | How many days of matches (ahead) and results (back) to show. Default 6, from 1 to 30. |
 | Matchs et résultats : lignes par page | How many matches per page on "Prochains matchs" and "Résultats". Default 8, from 5 to 10. Fewer rows are larger (bigger logos and more space), but a long list takes more pages. |

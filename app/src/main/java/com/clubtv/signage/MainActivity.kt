@@ -213,7 +213,7 @@ private fun SignageApp(nav: SharedFlow<Int>) {
         val onDone = { advance(1) }
         when (section) {
             Section.PHOTOS -> PhotosSection(photos, cursor, cfg.millis(Section.PHOTOS), sponsor, schedule.nextTicker() ?: upcoming, onDone)
-            Section.PRICES -> Framed("Prix du bar", "Hockey Namur · Club-house", sponsor, upcoming ?: latest) {
+            Section.PRICES -> Framed("Prix du bar", cfg.pricesSubtitle, sponsor, upcoming ?: latest) {
                 PricesSection(prices, cfg.millis(Section.PRICES), onDone)
             }
             Section.MEALS -> Framed("Au menu", "Disponible aujourd’hui au club-house", sponsor, upcoming ?: latest) {
