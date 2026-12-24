@@ -24,7 +24,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.clubtv.signage.data.Repo
 import com.clubtv.signage.data.RepoState
 import com.clubtv.signage.update.Updater
-import com.clubtv.signage.data.SampleMatches
+import com.clubtv.signage.data.MatchSync
 import com.clubtv.signage.ui.AnnouncementsSection
 import com.clubtv.signage.ui.Club
 import com.clubtv.signage.ui.DesignCanvas
@@ -44,6 +44,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The signage screen: rotates through the sections chosen for this TV (SPEC 5.1).
@@ -100,6 +103,11 @@ class MainActivity : ComponentActivity() {
 }
 
 private const val SPONSOR_CORNER_MS = 8_000L
+/**
+ * Matches older than this show the date of their data: hockey.be could not be read. Reads pause at night, so a normal
+ * gap can reach about 12 h (MatchRefresh).
+ */
+private const val STALE_HOURS = 16L
 
 @Composable
 private fun SignageApp(nav: SharedFlow<Int>) {
@@ -111,6 +119,8 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     val sponsors by Repo.sponsors.collectAsState()
     val state by Repo.state.collectAsState()
     val loaded by Repo.loaded.collectAsState()
+    val allMatches by MatchSync.matches.collectAsState()
+    val matchesUpdated by MatchSync.updated.collectAsState()
 
     val cfg = config ?: run {
         WaitingScreen("Démarrage…")
@@ -122,10 +132,20 @@ private fun SignageApp(nav: SharedFlow<Int>) {
     }
     val today = LocalDate.now()
     val days = cfg.matchDays
-    // Sorting (SPEC 4.5): schedule soonest first; results newest first, also within a day (latest match on top).
-    // Done here, not in the data source, so it holds whatever order the federation data comes in.
-    val schedule = remember(days, today) { SampleMatches.schedule(days, today).sortedBy { it.at } }
-    val results = remember(days, today) { SampleMatches.results(days, today).sortedByDescending { it.at } }
+    // A match without a score is in the schedule (from today, today's matches until their score is in); with a score,
+    // in the results (SPEC 4.5). A past match never scored (cancelled, score not entered) is in neither.
+    // Sorting: schedule soonest first; results newest first, also within a day (latest match on top).
+    val schedule = remember(allMatches, days, today) {
+        allMatches.filter { it.homeScore == null && it.at.toLocalDate() >= today && it.at.toLocalDate() < today.plusDays(days.toLong()) }
+            .sortedBy { it.at }
+    }
+    val results = remember(allMatches, days, today) {
+        allMatches.filter { it.homeScore != null && it.at.toLocalDate() > today.minusDays(days.toLong()) && it.at.toLocalDate() <= today }
+            .sortedByDescending { it.at }
+    }
+    // The matches shown can be old when hockey.be cannot be read (SPEC 4.5): then say since when.
+    val stale = matchesUpdated?.takeIf { it.isBefore(LocalDateTime.now().minusHours(STALE_HOURS)) }
+        ?.let { " · données du " + it.format(DateTimeFormatter.ofPattern("d MMM HH:mm", Locale.FRENCH)) }.orEmpty()
 
     val available = Section.entries.filter { it in cfg.sections }.filter { section ->
         when (section) {
@@ -201,16 +221,16 @@ private fun SignageApp(nav: SharedFlow<Int>) {
             }
             Section.MATCHES -> Framed(
                 "Prochains matchs",
-                dateRange(today, today.plusDays(days - 1L)) + " · $days jours",
+                dateRange(today, today.plusDays(days - 1L)) + " · $days jours" + stale,
                 sponsor,
                 upcoming ?: latest,
-            ) { MatchesSection(schedule, results = false, pageMs = cfg.millis(Section.MATCHES), onDone = onDone) }
+            ) { MatchesSection(schedule, results = false, rows = cfg.matchRows, pageMs = cfg.millis(Section.MATCHES), onDone = onDone) }
             Section.RESULTS -> Framed(
                 "Résultats",
-                dateRange(today.minusDays(days.toLong()), today.minusDays(1)) + " · $days derniers jours",
+                dateRange(today.minusDays(days - 1L), today) + " · $days derniers jours" + stale,
                 sponsor,
                 upcoming ?: latest,
-            ) { MatchesSection(results, results = true, pageMs = cfg.millis(Section.RESULTS), onDone = onDone) }
+            ) { MatchesSection(results, results = true, rows = cfg.matchRows, pageMs = cfg.millis(Section.RESULTS), onDone = onDone) }
             Section.ANNOUNCEMENTS -> Framed("Annonces", "La vie du club · à ne pas manquer", sponsor, latest ?: upcoming) {
                 AnnouncementsSection(announcements, cfg.millis(Section.ANNOUNCEMENTS), onDone)
             }

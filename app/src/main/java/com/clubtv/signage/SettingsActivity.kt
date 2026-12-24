@@ -59,6 +59,8 @@ class SettingsActivity : ComponentActivity() {
     private lateinit var tvName: EditText
     private lateinit var sourcesSheet: EditText
     private lateinit var matchDays: EditText
+    private lateinit var matchRows: EditText
+    private lateinit var club: EditText
     private lateinit var updateRepo: EditText
     private lateinit var status: TextView
     private lateinit var scroller: ScrollView
@@ -96,7 +98,18 @@ class SettingsActivity : ComponentActivity() {
             column, "Feuille centrale des sources (Google Sheet)", "Lien ou ID de la feuille",
             config.sourcesSheet,
         )
+        club = field(
+            column, "Club sur hockey.be (matchs et résultats)", "ex. Namur, écrit comme sur hockey.be (vide = aucun)",
+            config.club,
+        )
         matchDays = field(column, "Matchs et résultats : nombre de jours", "6", config.matchDays.toString()).apply {
+            inputType = InputType.TYPE_CLASS_NUMBER
+        }
+        matchRows = field(
+            column, "Matchs et résultats : lignes par page",
+            "$DEFAULT_MATCH_ROWS (de $MATCH_ROWS_MIN à $MATCH_ROWS_MAX ; moins de lignes = plus grandes)",
+            config.matchRows.toString(),
+        ).apply {
             inputType = InputType.TYPE_CLASS_NUMBER
         }
 
@@ -206,6 +219,8 @@ class SettingsActivity : ComponentActivity() {
         val sources = Sheets.normalizeId(input) ?: return fail("Feuille centrale : lien de feuille Google non reconnu")
         val days = matchDays.text.toString().trim().toIntOrNull()?.takeIf { it in 1..30 }
             ?: return fail("Nombre de jours : entre 1 et 30")
+        val rows = matchRows.text.toString().trim().toIntOrNull()?.takeIf { it in MATCH_ROWS_MIN..MATCH_ROWS_MAX }
+            ?: return fail("Lignes par page : entre $MATCH_ROWS_MIN et $MATCH_ROWS_MAX")
         val repo = Updater.normalizeRepo(updateRepo.text.toString())
             ?: return fail("Dépôt GitHub : écrire « propriétaire/dépôt » ou le lien github.com")
         if (checked.isEmpty()) return fail("Sections affichées : cochez au moins une section")
@@ -215,6 +230,8 @@ class SettingsActivity : ComponentActivity() {
             sections = checked.toSet(),
             durations = seconds.toMap(),
             matchDays = days,
+            matchRows = rows,
+            club =club.text.toString().trim(),
             sponsorsCorner = corner,
             updateRepo = repo,
         )

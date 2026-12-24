@@ -44,6 +44,10 @@ data class Config(
     /** Duration setting of each section, in seconds (see [Section]); kept for unchecked sections too. */
     val durations: Map<Section, Int>,
     val matchDays: Int,
+    /** Rows on a page of matches or results (SPEC 4.5), [MATCH_ROWS_MIN] to [MATCH_ROWS_MAX]. */
+    val matchRows: Int,
+    /** The club as hockey.be names it (e.g. "Namur"): its matches and results are shown (SPEC 4.5); empty = none. */
+    val club: String,
     val sponsorsCorner: Boolean,
     /** GitHub repository the app updates itself from (SPEC 11), `owner/repo`; empty = no updates. */
     val updateRepo: String,
@@ -65,6 +69,8 @@ class Prefs(context: Context) {
             sp.getInt(DURATION + s.name, s.defaultSeconds).coerceIn(s.minSeconds, s.maxSeconds)
         },
         matchDays = sp.getInt(MATCH_DAYS, 6),
+        matchRows = sp.getInt(MATCH_ROWS, DEFAULT_MATCH_ROWS).coerceIn(MATCH_ROWS_MIN, MATCH_ROWS_MAX),
+        club = if (sp.contains(CLUB)) sp.getString(CLUB, "").orEmpty() else DEFAULT_CLUB,
         sponsorsCorner = sp.getBoolean(SPONSORS_CORNER, true),
         updateRepo = if (sp.contains(UPDATE_REPO)) sp.getString(UPDATE_REPO, "").orEmpty() else DEFAULT_UPDATE_REPO,
     )
@@ -97,6 +103,8 @@ class Prefs(context: Context) {
             .putString(SECTIONS, Section.entries.filter { it in config.sections }.joinToString(",") { it.name })
             .putString(KNOWN_SECTIONS, Section.entries.joinToString(",") { it.name })
             .putInt(MATCH_DAYS, config.matchDays)
+            .putInt(MATCH_ROWS, config.matchRows)
+            .putString(CLUB, config.club)
             .putBoolean(SPONSORS_CORNER, config.sponsorsCorner)
             .putString(UPDATE_REPO, config.updateRepo)
             // Replaced settings: the preset of version 0.2, the sources of version 0.1 (now in the central sheet).
@@ -115,8 +123,16 @@ class Prefs(context: Context) {
         const val DURATION = "duration_"
         const val OLD_PRESET = "preset"
         const val MATCH_DAYS = "match_days"
+        const val MATCH_ROWS = "match_rows"
+        const val CLUB = "club"
+        const val DEFAULT_CLUB = "Namur"
         const val SPONSORS_CORNER = "sponsors_corner"
         const val UPDATE_REPO = "update_repo"
         const val DEFAULT_UPDATE_REPO = "mbrulmans/ClubTv"
     }
 }
+
+/** Rows on a page of matches or results: default and range of the setting (SPEC 4.5). */
+const val DEFAULT_MATCH_ROWS = 8
+const val MATCH_ROWS_MIN = 5
+const val MATCH_ROWS_MAX = 10

@@ -62,12 +62,14 @@ object Repo {
         val app = context.applicationContext
         _config.value = Prefs(app).load()
         scope.launch { run(app) }
+        MatchSync.start(app, scope) { _config.value }
     }
 
     /** Settings were saved: reload them and refresh everything now. */
     fun reload(context: Context) {
         _config.value = Prefs(context.applicationContext).load()
         wake.trySend(Unit)
+        MatchSync.settingsChanged()
     }
 
     private suspend fun run(context: Context) {

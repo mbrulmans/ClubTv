@@ -56,7 +56,7 @@ Ambient Mode does not work on this box, and some Play Store apps are not compati
 | Bar prices | Google Sheet (4.2) | **Decided** |
 | Event photos | Google Photos shared albums (4.3) | **Decided** |
 | Sponsors | A dedicated Google Photos shared album of sponsor visuals (4.4) | **Decided** |
-| Match schedules and results | Fetched from an API (4.5) | **Decided**; API to be identified (Q9) |
+| Match schedules and results | Fetched from hockey.be (4.5, Appendix A) | **Decided** |
 | Announcements | Separate public Google Sheet, maintained by other people (4.6) | **Decided** |
 
 ### 4.2 Google Sheet: bar prices (Decided)
@@ -164,13 +164,15 @@ sign-in, 22 images found (the placeholder logos above). Final images will replac
 https://www.hockey.be/fr/competition-overview/program-outdoor/, read with the same web (GET) requests that page uses.
 No manual entry, no club-specific key. The competition administration behind it runs on Sportlink.
 
-- The exact requests (addresses, parameters, answers) will be documented in Appendix A once the service is back up;
-  the project lead has used them before. (Q9)
-- The service is **currently down**. The app must cope with it being unavailable for hours or days: keep the last data
-  received, show its date, never show an empty or broken section. (**Decided**)
+- The requests are documented in Appendix A (**Decided**, 2026-12-24, in v0.4.0). Outdoor and indoor are both read and
+  shown together.
+- The service can be down (a Sportlink outage was announced in December 2026). The app must cope with it being
+  unavailable for hours or days: keep the last data received, show its date, never show an empty or broken section.
+  (**Decided**)
 
-**Club selection** (**Decided**): in the settings, the administrator **selects the club from the list of clubs**
-fetched from the federation's data (rather than typing an identifier). The selection is stored per TV.
+**Club selection**: in the settings, the administrator **types the club's name as hockey.be writes it** (default
+"Namur"; case and accents ignored), stored per TV (**Decided** for v0.4.0, 2026-12-24). hockey.be offers no list of
+clubs to choose from; selecting from a list (as first decided) stays possible later.
 
 **Results section** shows, for each match (**Decided**):
 
@@ -188,24 +190,28 @@ side, instead of the plain "Victoire / Défaite / Nul" label. Rules are checked 
 | Situation | Rule | Icon |
 |---|---|---|
 | Big win | won by 5 goals or more | 🔥🔥🔥 (three flames) |
-| Clean-sheet win | won without conceding a goal | 🧱 |
-| Win | won by 2 to 4 | 🏆 |
+| Clean-sheet win | won without conceding a goal | 💪 |
 | Narrow win | won by 1 | 😅 |
-| Draw | any draw, 0-0 included | 🤝 |
-| Narrow loss | lost by 1 | 😬 |
-| Loss | lost by 2 or more | 💪 |
+| Narrow loss | lost by 1 | 😢 |
+| Any other result | win by 2 to 4 with a goal conceded, draw, loss by 2 or more | no icon |
 
 - A 6-0 win shows 🔥🔥🔥: a big win takes priority over a clean sheet. (**Decided**)
+- The club's own teams are written in the club colour, bold; opponents in the normal text colour, in the results and
+  the schedule. (**Decided**, 2026-12-24)
+- Win by 2 to 4 (🏆), draw (🤝) and loss by 2 or more (💪) no longer show an icon; 💪 now marks a clean-sheet win
+  (was 🧱) and 😢 a narrow loss (was 😬). (**Decided**, 2026-12-24)
 - The icon is shown on its own at the end of the row, with no text and no coloured chip behind it. The win/draw/loss chip
   colours are dropped. (**Decided**, 2026-12-19, after the test on the TV)
 - The thresholds (5 goals for a big win) are easy to change. (**Proposed**)
-- All seven icons, the three flames included, render correctly on the Q20 at their real size. (**Decided**, tested
-  2026-12-19)
-- Rows alternate between white and a light tint (`#E9DEDE`), so the rows also stand out on TVs with less contrast.
-  (**Decided**, 2026-12-19; in v0.2.4.) The announcement cards alternate the same way, starting with the tint, so a single
-  announcement also stands out.
-- The sample results (until the federation data is connected) hold one match per icon, home and away.
-  (**Decided**, 2026-12-19)
+- The icons, the three flames included, render correctly on the Q20 at their real size. (**Decided**, tested
+  2026-12-19; 😢 tested 2026-12-24)
+- Rows (results and schedule) sit on **one white panel** with rounded corners, separated by a 2 px line in a tinted grey
+  (`Club.Dot`) clear enough for TVs with less contrast (**Decided**, 2026-12-24, replacing the white / tint stripes of
+  v0.2.4). On white, club logos with a white background blend in, and the space of the gaps goes to larger rows and
+  logos. The announcement cards keep alternating white and tint.
+- Logos: the club's own teams show the app's club logo (the large, sharp one of the header); other teams their
+  hockey.be logo, shrunk by the app to the exact screen size; a team without a logo, its initials. (**Decided**,
+  2026-12-24)
 
 **Matches (schedule) section** shows, for each match (**Decided**):
 
@@ -235,7 +241,9 @@ header).
 
 Paging rules:
 
-- Each page holds as many **whole rows** as fit; a row is never cut at the top or bottom. (**Decided**)
+- Each page holds a **set number of rows**, a setting per TV: "lignes par page", **default 8**, from 5 to 10. The rows
+  share the panel's height (8 rows: about 64 px each on the 1280×720 boxes, logos 45 px; 6 rows: about 86 px, logos
+  60 px); a row is never cut at the top or bottom. (**Decided**, 2026-12-24; was "as many rows as fit")
 - The section stays on screen until every page has been shown once, even if that is longer than its configured
   duration: **the duration is a minimum**, so every match is seen in each pass. (**Decided**)
 - 10 s per page, with the page indicator ("1 / 2") as for the prices; a list that fits on one page stays 15 s.
@@ -244,10 +252,23 @@ Paging rules:
 - **The date is shown in the same column as the time** (short day and date above the time, e.g. "Sam. 19 déc." /
   "10:00"), in both the schedule and the results; no separate day headings. (**Decided**, 2026-12-19)
 
-Other proposed rules:
+**Schedule or results** (**Decided**, 2026-12-24): a match **without a score** is in the schedule, from today (today's
+matches stay until their score is in); a match **with a score** is in the results, **today included** (the last N days
+are today and the N − 1 days before). A past match never scored (cancelled, score not entered) is in neither.
 
-- Data refreshed every 15 minutes.
-- Club logos downloaded once and kept on the TV.
+**Refresh** (**Decided**, 2026-12-24; hockey.be is a public site and its answers are not cached, so the TV asks only
+when something can have changed), per season:
+
+- Routine read every **6 hours** (a changed time, a new or cancelled match).
+- Score checks: from **1 h 30** after a match's start, every **30 minutes** until its score is in, for at most **4 hours**
+  after the start, and not after midnight. Matches ending close together share the same reads.
+- Never two reads less than 30 minutes apart; no reads between **00:30 and 06:30**.
+- Errors: retry after 15 min, 30 min, 1 h, then every 2 h. The last answer stays on the TV, also across restarts; when
+  it is more than 16 hours old, the subtitle of the matches and results says so ("données du 20 déc. 14:05").
+- The season's `programType` is read from its page once a day (it changes each season).
+- Club logos (from hockey.be) are downloaded once and kept on the TV.
+
+A quiet day costs 4 reads per season; a busy Saturday about one read per half hour, only for the season being played.
 
 ### 4.6 Announcements (Open)
 
@@ -695,7 +716,7 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | Q6 | Branding: SVG / high-resolution and white versions of the 2025 badge | Main colour **answered**: logo dark red `#7C0215`; font Manrope |
 | Q7 | ~~Screen layout?~~ | **Answered**: full-screen sections, chosen per TV with a duration each |
 | Q8 | ~~Extra content for version 1?~~ | **Answered**: Announcements and Sponsors sections; "sold out" later |
-| Q9 | Match data requests: exact addresses, parameters and sample answers (clubs list, schedule, results, logos), to document in Appendix A | Source **answered**: hockey.be public competition data; to document once the service is back up |
+| Q9 | ~~Match data requests~~ | **Answered** 2026-12-24: documented in Appendix A |
 | Q10 | ~~Timings?~~ | **Answered**: proposed defaults (section 5.1) |
 | Q11 | ~~Settings access and PIN?~~ | **Answered**: hold OK, no PIN |
 | Q12 | ~~Kiosk mode?~~ | **Answered**: yes |
@@ -759,6 +780,8 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 | 2026-12-19 | Photos: no caption in the bottom-left corner (the "PHOTOS" label, album name and photo counter are removed). |
 | 2026-12-19 | Colours: a single club colour (`Club.base`); every other colour is calculated from it (same hue), so another club only changes that one colour. |
 | 2026-12-19 | Results: the score box takes the club colour (was the darkest text colour). Tested with `#00263e` on the bar box. |
+| 2026-12-24 | Results icons reduced to four: 🔥🔥🔥 big win, 💪 clean-sheet win, 😅 narrow win, 😢 narrow loss; other results show no icon. |
+| 2026-12-24 | Matches and results: one white panel with lines between rows (replaces the stripes), 8 larger rows a page by default (setting "lignes par page", 5 to 10), logos 45 px; the club's teams show the app's club logo. |
 | 2026-12-19 | Club identity (name, colour, logo) read from the central sheet (6.1): proposed, postponed until another club asks for the app. |
 | 2026-12-19 | Kiosk mode dropped (the Q20's Google TV launcher keeps Home and the start-up); replaced by start on boot (v0.2.5). |
 | 2026-12-20 | Meals (4.7, proposed): separate Google Sheet (name, description, price, start/end date, highlight, Google Photos photo link), listed in the central sheet; "Au menu" section with photos. |
@@ -767,17 +790,40 @@ French by default. (**Decided**) Content from the sheet, albums and match API is
 
 ---
 
-## Appendix A. Federation match data requests (to complete)
+## Appendix A. Federation match data requests
 
-To be filled in once the hockey.be competition service is back up (Q9). For each request: address, method, parameters,
-an example answer (trimmed), and the fields used by the app.
+Found on 2026-12-24 by reading hockey.be's programme pages and their scripts (used from v0.4.0). No header, token or
+cookie is needed; the site is behind Cloudflare, whose answers for these requests are not cached (`cf-cache-status:
+DYNAMIC`). No script calls Sportlink from the browser: hockey.be renders the data on its own server.
 
-| Purpose | Request | Fields used |
+| Purpose | Request (GET) | Answer |
 |---|---|---|
-| List of clubs (settings) | _to document_ | club id, club name, club logo |
-| Schedule of a club | _to document_ | date/time, division, home team + logo, away team + logo, field name |
-| Results of a club | _to document_ | date/time, division, home team + logo, away team + logo, score |
-| Club logo image | _to document_ | image address, format, size |
+| Programme page (outdoor / indoor) | `https://www.hockey.be/fr/competition-overview/program-outdoor/?period=&search=namur` (indoor: `program-indoor`) | Full page (about 190 kB), 12 matches per page (`&page=N`). Used only to read the season's `programType` from its "Télécharger aperçu" link: `/fr/competition/download-program?programType=3015&search=namur`. |
+| Matches table | `https://www.hockey.be/fr/competition/download-program-data?programType=3015&search=namur&period=<start>+-+<end>` | Only the HTML table, every match in one answer (no paging): 649 rows / 3.4 MB for a whole outdoor season, about 130 kB for 2 weeks. |
+| Club logo | Address taken from the table, e.g. `https://www.hockey.be/files/Club-Logos-dont-change-the-name/Namur/_96xAUTO_crop_center-center_80_none/7934/CC6VD3E.webp` | WebP, 48 and 96 px wide variants (the app takes 96), plus PNG and AVIF. |
 
-Points to note for each request: whether it needs a header, token or cookie; how dates and time zones are given;
-how a cancelled or postponed match appears; paging or season parameters.
+Parameters:
+
+- `programType`: the season's programme: **3015** outdoor and **3019** indoor in 2026-27. It changes with each season,
+  so the app reads it from the programme page once a day and keeps these values as a fallback.
+- `search`: free text matched on club, municipality and venue: `namur` also returns other clubs' matches played at
+  Namur's venue (34 of 346 indoor rows). The app keeps only rows where one side's club is the configured club.
+- `period`: `<start> - <end>` in Unix seconds, both included. The app sends Belgian midnight of the first day to
+  23:59:59 of the last day. Empty = the whole season.
+
+Matches table (`<tbody id="competitionProgram">`, one `<tr>` per match, 7 cells):
+
+| Cell | Example | Notes |
+|---|---|---|
+| Date | `28 nov. 2026` | French abbreviated months (`janv.`, `févr.`, `mars`, `avr.`, `mai`, `juin`, `juil.`, `août`, `sept.`, `oct.`, `nov.`, `déc.`) |
+| Time | `10:00` | Belgian local time |
+| Poule | `Reg. 3 E` | The category is in the team names (`U14B`) |
+| Home side | club `Deers Team` (div `text-lg`), team `Deers Team U14B-1` (`<span>`), logo (`<picture>`) | Club and logo sometimes missing (e.g. `Rasante M-1`) |
+| Result | `3-3` | **Empty** until the score is entered (future matches, and played ones not yet entered) |
+| Away side | as home | |
+| Address | `Vogelstang 7<br>3790 Fouron-saint-martin` | The app shows the municipality as the "field" |
+
+- Rows come sorted by date, not by time within a day: the app sorts.
+- No match: a short fragment "Aucun résultat trouvé pour les filtres sélectionnés." with the same footer.
+- Not seen yet: how a cancelled or postponed match appears (no such row in the 2026-27 data read so far); a match that
+  is never scored drops out of the screens the next day.

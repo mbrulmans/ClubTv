@@ -44,7 +44,9 @@ decisions behind it, see [`SPEC.md`](../SPEC.md).
 | `data/Repo.kt` | Background loop: reads the central sheet and every source it lists; local cache for offline use |
 | `data/Sources.kt` | Parses the central sources sheet |
 | `data/Sheets.kt` | Reads public Google Sheets as CSV; prices, announcements and meals parsers |
-| `data/SampleMatches.kt` | Sample matches and results (until the federation data is connected) |
+| `data/Federation.kt` | hockey.be requests (`Federation`) and the matches table parser (`ProgramParser`), SPEC Appendix A |
+| `data/MatchRefresh.kt` | When to read hockey.be again (SPEC 4.5 "Refresh"); pure function, unit tested |
+| `data/MatchSync.kt` | Background loop for matches: reads outdoor and indoor, keeps the last answers and club logos on the TV |
 | `album/` | Reads Google Photos shared albums (no API: parses the share page) and keeps a local copy; `MealPhotos.kt`: one photo per meal |
 | `ui/` | Compose screens (`Sections.kt`, `Meals.kt` for "Au menu"), theme, fonts, layout of the prices pages |
 | `update/Updater.kt` | Self-update from GitHub releases (section 6) |
@@ -92,6 +94,7 @@ It sets `JAVA_HOME`, `ANDROID_HOME`, `GRADLE_USER_HOME` and puts `java` and `adb
 |---|---|
 | `.\gradlew.bat assembleDebug` | `app/build/outputs/apk/debug/app-debug.apk`, signed with the local debug key. For testing only. |
 | `.\gradlew.bat assembleRelease` | `app/build/outputs/apk/release/app-release.apk`, minified and signed with the **release key** (section 4). This is the one that goes to the TVs and to GitHub. |
+| `.\gradlew.bat testDebugUnitTest` | Runs the unit tests (hockey.be parser and refresh plan); report in `app/build/reports/tests/`. |
 
 **Install on a TV box** (network debugging must be on, see [`DEVICE.md`](../DEVICE.md)):
 
@@ -104,7 +107,7 @@ adb install -r app\build\outputs\apk\release\app-release.apk
   `adb uninstall com.clubtv.signage` first. Uninstalling deletes the TV's settings and cached content.
 - After `adb install -r`, the Google TV home screen may come to the front; start the app again from the app list or
   with `adb shell am start -n com.clubtv.signage/.MainActivity`.
-- Useful while testing: `adb exec-out screencap -p > screen.png` (screenshot) and `adb logcat -s Repo Updater`
+- Useful while testing: `adb exec-out screencap -p > screen.png` (screenshot) and `adb logcat -s Repo MatchSync Updater`
   (the app's own log lines).
 
 ---
@@ -277,6 +280,7 @@ All releases are signed with the release key of section 4 (SHA-256 `fa40e780…6
 | 0.2.4 | 6 | 2026-12-19 | [v0.2.4](https://github.com/mbrulmans/ClubTv/releases/tag/v0.2.4) | Match, result and announcement rows alternate white / light tint (`Club.CardAlt`), visible on low-contrast TVs. Result icons depending on the score instead of the win/draw/loss chip (user guide, section 7). Sample results cover every icon. Settings: one checkbox per section and a duration per section (`Section`, `Config.sections` / `durations`), replacing the Tout / Bar / Hall presets; a TV coming from 0.2.x keeps what its preset showed. The fixed 15 s minimum per section is gone. Photos: no caption bottom-left (album name and counter removed). Colours: one club colour (`Club.base`), every other colour calculated from it (`Hsl`), the settings screen included. Score box of the results in the club colour. Installed on the bar box over adb. |
 | 0.2.5 | 7 | 2026-12-19 | No (installed over adb on the bar box; skipped on GitHub, its changes are in 0.3.0) | Start on boot: `BootReceiver` opens the signage on `BOOT_COMPLETED` (permission `RECEIVE_BOOT_COMPLETED`; uses the "display over other apps" permission already granted at setup). Tested on the bar box: the app came up by itself about 2 minutes after a restart. Kiosk mode (the app as home screen) was tested and dropped: the Q20 refuses it. |
 | 0.3.0 | 8 | 2026-12-20 | [v0.3.0](https://github.com/mbrulmans/ClubTv/releases/tag/v0.3.0) | "Au menu" screen (SPEC 4.7): meals sheets (`meals` rows in the central sheet; name, description, price, start/end date, highlight, Google Photos photo link). Layout: the day's menu as a list on the left, one meal at a time large with its photo on the right (`ui/Meals.kt`); photos downloaded once (`album/MealPhotos.kt`). Settings: "Au menu" checkbox, duration per meal shown large (default 6 s, 1 s steps); sections added by an update come checked on TVs that already had settings (`known_sections`). Check button reports each meal photo. Sample: `samples/meals-sample.csv`. Waiting screen: "Rien à afficher pour les écrans cochés" once everything was read and no checked section has content (was "Chargement du contenu…" forever; `Repo.loaded`). |
+| 0.4.0 | 9 | 2026-12-24 | No (installed over adb on the box at 192.168.86.40) | Real matches and results from hockey.be, outdoor and indoor (SPEC 4.5, Appendix A); sample matches removed. One request per season returns only the matches table (`download-program-data`), for the window today − N to today + N + 1; the season's `programType` is read once a day from its programme page. A match without a score is in the schedule, with a score in the results (results now include today). Reads planned by `MatchRefresh`: every 6 h, score checks from 1 h 30 after a match's start every 30 min for 4 h, nothing between 00:30 and 06:30, back-off on errors. Club logos from hockey.be downloaded once (`files/logos`). New setting "Club sur hockey.be" (default Namur). Subtitle shows the data's date when older than 16 h. Result icons reduced to four (🔥🔥🔥 big win, 💪 clean-sheet win, 😅 narrow win, 😢 narrow loss), other results without an icon. Matches and results on one white panel with a line between rows (no more stripes), a set number of rows a page sharing the height (setting "lignes par page", `Config.matchRows`, default 8, 5 to 10): logos 45 px, shrunk to the exact size (`TeamLogos`); the club's teams use the app's club logo (`ClubBadge`). Unit tests: `ProgramParserTest` (on real rows, `src/test/resources/program-sample.html`), `MatchRefreshTest`. |
 
 To test 0.2.2, the bar box got a one-off build of the 0.2.2 code labelled 0.2.1 (versionCode 3) over adb, installed
 with `-i com.clubtv.signage`; it is not published.
@@ -318,7 +322,8 @@ When setup is done, turn network debugging off again.
    - `DEFAULT_UPDATE_REPO` in `Prefs.kt`: your `owner/repo`;
    - the club logo `app/src/main/res/drawable-nodpi/club_logo.png` (a large PNG with a transparent background; the
      app makes the small sizes itself, see `ClubBadge` in `ui/Frame.kt`), the launcher icon and banner;
-   - the club name in the screen titles (`MainActivity.kt`) and in `data/SampleMatches.kt`;
+   - the club name in the screen titles (`MainActivity.kt`) and `DEFAULT_CLUB` in `Prefs.kt` (the club as hockey.be
+     names it; each TV can also change it in its settings);
    - the club colours in `ui/Theme.kt`.
 3. Create **your own** release key (section 4); never reuse another club's. For example:
 

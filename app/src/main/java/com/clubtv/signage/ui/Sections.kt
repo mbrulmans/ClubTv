@@ -36,7 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -171,44 +174,47 @@ private fun PriceBlockView(block: PriceBlock) {
 // ---------------------------------------------------------------- Matches and results
 
 /**
- * Matches or results, a page of whole rows at a time: as many rows as fit, never a row cut at the top or bottom.
- * Each page stays [pageMs], the duration set for the section (SPEC 5.1).
+ * Matches or results, [rows] rows a page (a setting, SPEC 4.5), on one white panel with a line between rows (SPEC 4.5): the rows share
+ * the panel's height, so the logos and text get all the room there is. Each page stays [pageMs], the duration set for
+ * the section (SPEC 5.1).
  */
 @Composable
-fun MatchesSection(matches: List<Match>, results: Boolean, pageMs: Long, onDone: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 16.dp, bottom = 16.dp)) {
+fun MatchesSection(matches: List<Match>, results: Boolean, rows: Int, pageMs: Long, onDone: () -> Unit) {
+    Column(Modifier.fillMaxSize().padding(start = 32.dp, end = 32.dp, top = 12.dp, bottom = 10.dp)) {
         if (!results) {
             MatchRow(
                 first = "Date", division = "Division", home = null, away = null, homeLabel = "Domicile",
                 awayLabel = "Visiteurs", last = "Terrain", header = true,
             )
-            Spacer(Modifier.height(10.dp))
+            Spacer(Modifier.height(8.dp))
         }
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            // The page dots take one line below the rows when there is more than one page.
-            val fit = ((maxHeight.value + MATCH_GAP) / (MATCH_ROW + MATCH_GAP)).toInt().coerceAtLeast(1)
-            val perPage = if (matches.size > fit) ((maxHeight.value - 32 + MATCH_GAP) / (MATCH_ROW + MATCH_GAP)).toInt().coerceAtLeast(1) else fit
-            val pages = remember(matches, perPage) { matches.chunked(perPage) }
-            var pageIndex by remember { mutableIntStateOf(0) }
-            val done by rememberUpdatedState(onDone)
-            LaunchedEffect(pages) {
-                val each = pageMs
-                for (i in pages.indices) {
-                    pageIndex = i
-                    delay(each)
-                }
-                done()
+        val pages = remember(matches, rows) { matches.chunked(rows) }
+        var pageIndex by remember { mutableIntStateOf(0) }
+        val done by rememberUpdatedState(onDone)
+        LaunchedEffect(pages) {
+            for (i in pages.indices) {
+                pageIndex = i
+                delay(pageMs)
             }
-            val page = pages.getOrNull(pageIndex) ?: return@BoxWithConstraints
+            done()
+        }
+        val page = pages.getOrNull(pageIndex) ?: return@Column
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            // The page dots take one line below the panel when there is more than one page.
+            val dots = if (pages.size > 1) PAGE_DOTS else 0f
+            val rowHeight = ((maxHeight.value - dots - (rows - 1) * MATCH_LINE) / rows).toInt()
+            val size = RowSize(rowHeight, logo = (rowHeight * 0.7f).toInt().coerceIn(34, 60))
             Column(Modifier.fillMaxSize()) {
-                Crossfade(targetState = page, animationSpec = tween(500), modifier = Modifier.weight(1f), label = "matches") { rows ->
-                    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(MATCH_GAP.dp)) {
-                        rows.forEachIndexed { i, m ->
-                            val stripe = if (i % 2 == 0) Club.Card else Club.CardAlt
-                            if (results) ResultRow(m, stripe) else MatchRow(
-                                first = m.at.format(TIME), date = m.at.format(SHORT_DAY).capitalized(),
-                                division = m.division, home = m.home, away = m.away, last = m.field, stripe = stripe,
-                            )
+                Crossfade(targetState = page, animationSpec = tween(500), modifier = Modifier.weight(1f), label = "matches") { shown ->
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopStart) {
+                        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Club.Card)) {
+                            shown.forEachIndexed { i, m ->
+                                if (i > 0) RowLine()
+                                if (results) ResultRow(m, size) else MatchRow(
+                                    first = m.at.format(TIME), date = m.at.format(SHORT_DAY).capitalized(),
+                                    division = m.division, home = m.home, away = m.away, last = m.field, size = size,
+                                )
+                            }
                         }
                     }
                 }
@@ -218,9 +224,20 @@ fun MatchesSection(matches: List<Match>, results: Boolean, pageMs: Long, onDone:
     }
 }
 
-private const val MATCH_ROW = 54f
-private const val MATCH_GAP = 8f
+/** Height of the line between two rows. */
+private const val MATCH_LINE = 2f
+/** Height of the page dots line ([PageDots]: 10 dp above, about 16 dp of text). */
+private const val PAGE_DOTS = 28f
 private val SHORT_DAY = DateTimeFormatter.ofPattern("EEE d MMM", FR)
+
+/** Height of a match row and of its team logos, in dp. */
+private data class RowSize(val height: Int, val logo: Int)
+
+/** The line between two rows: clear enough to show on low-contrast TVs. */
+@Composable
+private fun RowLine() {
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(MATCH_LINE.dp).background(Club.Dot))
+}
 
 /** "● ━ ●   2 / 3", bottom right. */
 @Composable
@@ -245,12 +262,14 @@ internal fun PageDots(index: Int, count: Int) {
 @Composable
 private fun WhenCell(date: String, time: String, timeColor: Color = Club.Ink) {
     Column(Modifier.width(WHEN_WIDTH.dp)) {
-        BasicText(date, style = text(13, 700, Club.Muted), maxLines = 1)
-        BasicText(time, style = text(19, 800, timeColor), maxLines = 1)
+        BasicText(date, style = text(14, 700, Club.Muted), maxLines = 1)
+        BasicText(time, style = text(20, 800, timeColor), maxLines = 1)
     }
 }
 
 private const val WHEN_WIDTH = 120
+/** Wide enough for the longest poule name, "Nat. Honour A". */
+private const val DIVISION_WIDTH = 125
 
 @Composable
 private fun MatchRow(
@@ -262,53 +281,52 @@ private fun MatchRow(
     last: String,
     homeLabel: String = "",
     awayLabel: String = "",
-    stripe: Color = Club.Card,
+    size: RowSize? = null,
     header: Boolean = false,
 ) {
-    val rowModifier = if (header) {
+    val rowModifier = if (header || size == null) {
         Modifier.fillMaxWidth().padding(horizontal = 20.dp)
     } else {
-        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(stripe).padding(horizontal = 20.dp)
+        Modifier.fillMaxWidth().height(size.height.dp).padding(horizontal = 20.dp)
     }
     val small = text(13, 800, Club.Muted, spacing = 1f)
     Row(rowModifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
         if (header) BasicText(first.uppercase(FR), style = small, modifier = Modifier.width(WHEN_WIDTH.dp)) else WhenCell(date, first)
-        BasicText(if (header) division.uppercase(FR) else division, style = if (header) small else text(15, 700, Club.Muted), modifier = Modifier.width(150.dp), maxLines = 1)
+        BasicText(if (header) division.uppercase(FR) else division, style = if (header) small else text(15, 700, Club.Muted), modifier = Modifier.width(DIVISION_WIDTH.dp), maxLines = 1)
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) {
-            if (header) BasicText(homeLabel.uppercase(FR), style = small) else TeamView(home!!, logoFirst = false)
+            if (header) BasicText(homeLabel.uppercase(FR), style = small) else TeamView(home!!, logoFirst = false, logo = size!!.logo)
         }
         BasicText(if (header) "" else "VS", style = text(14, 800, Club.Soft, align = TextAlign.Center), modifier = Modifier.width(40.dp))
         Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (header) BasicText(awayLabel.uppercase(FR), style = small) else TeamView(away!!, logoFirst = true)
+            if (header) BasicText(awayLabel.uppercase(FR), style = small) else TeamView(away!!, logoFirst = true, logo = size!!.logo)
         }
         BasicText(if (header) last.uppercase(FR) else last, style = if (header) small else text(15, 600, Club.Muted), modifier = Modifier.width(150.dp), maxLines = 1)
     }
 }
 
 @Composable
-private fun ResultRow(m: Match, stripe: Color = Club.Card) {
+private fun ResultRow(m: Match, size: RowSize) {
     val hs = m.homeScore ?: 0
     val aws = m.awayScore ?: 0
     val ours = if (m.home.isClub) hs - aws else aws - hs
-    // Result icon (SPEC 4.5), from the club's side; first matching rule wins.
+    // Result icon (SPEC 4.5), from the club's side; first matching rule wins. A plain win (by 2 to 4), a draw and a
+    // loss by 2 or more show no icon (2026-12-24).
     val conceded = if (m.home.isClub) aws else hs
     val icon = when {
         ours >= 5 -> "🔥🔥🔥"
-        ours > 0 && conceded == 0 -> "🧱"
-        ours >= 2 -> "🏆"
+        ours > 0 && conceded == 0 -> "💪"
         ours == 1 -> "😅"
-        ours == 0 -> "🤝"
-        ours == -1 -> "😬"
-        else -> "💪"
+        ours == -1 -> "😢"
+        else -> ""
     }
     Row(
-        Modifier.fillMaxWidth().height(MATCH_ROW.dp).clip(RoundedCornerShape(10.dp)).background(stripe).padding(horizontal = 20.dp),
+        Modifier.fillMaxWidth().height(size.height.dp).padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         WhenCell(m.at.format(SHORT_DAY).capitalized(), m.at.format(TIME), timeColor = Club.Muted)
-        BasicText(m.division, style = text(15, 700, Club.Muted), modifier = Modifier.width(150.dp), maxLines = 1)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TeamView(m.home, logoFirst = false) }
+        BasicText(m.division, style = text(15, 700, Club.Muted), modifier = Modifier.width(DIVISION_WIDTH.dp), maxLines = 1)
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterEnd) { TeamView(m.home, logoFirst = false, logo = size.logo) }
         // Same box for every score, wide enough for "99 – 99": each side has a fixed width, the home score sits against
         // the dash from the left and the away score from the right.
         Box(Modifier.width(140.dp), contentAlignment = Alignment.Center) {
@@ -322,25 +340,67 @@ private fun ResultRow(m: Match, stripe: Color = Club.Card) {
                 BasicText("$aws", style = text(24, 800, Club.White, align = TextAlign.Start), maxLines = 1, modifier = Modifier.weight(1f))
             }
         }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { TeamView(m.away, logoFirst = true) }
-        Box(Modifier.width(110.dp), contentAlignment = Alignment.CenterEnd) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) { TeamView(m.away, logoFirst = true, logo = size.logo) }
+        Box(Modifier.width(100.dp), contentAlignment = Alignment.CenterEnd) {
             BasicText(icon, style = text(26, 400, Club.Ink), maxLines = 1)
         }
     }
 }
 
+/**
+ * A team: name and logo, [logo] dp square. The club's own teams show the app's club logo (the large, sharp one of the
+ * header); other teams their logo from hockey.be, or their initials when there is none.
+ */
 @Composable
-private fun TeamView(team: Team, logoFirst: Boolean) {
+private fun TeamView(team: Team, logoFirst: Boolean, logo: Int) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        val logo = @Composable {
-            Box(Modifier.size(34.dp).clip(CircleShape).background(Color(team.color)), contentAlignment = Alignment.Center) {
-                BasicText(team.initials, style = text(12, 800, Club.White))
+        val logoView = @Composable {
+            val image = team.logo
+            Box(Modifier.size(logo.dp), contentAlignment = Alignment.Center) {
+                when {
+                    team.isClub -> ClubBadge(logo.dp)
+                    image != null -> {
+                        // Shrunk by the app to the exact pixel size and drawn pixel for pixel: letting the TV scale it
+                        // down made it blurry (as for the header logo).
+                        val px = with(LocalDensity.current) { logo.dp.roundToPx() }
+                        val fitted = remember(image, px) { TeamLogos.fit(image, px) }
+                        Image(fitted, contentDescription = null, contentScale = ContentScale.None, filterQuality = FilterQuality.None)
+                    }
+                    else -> Box(
+                        Modifier.size((logo * 0.8f).dp).clip(CircleShape).background(Color(team.color)),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        BasicText(team.initials, style = text(13, 800, Club.White))
+                    }
+                }
             }
         }
         val name = @Composable {
-            BasicText(team.name, style = text(19, if (team.isClub) 800 else 600), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // The club's own teams in the club colour (SPEC 6), the opponents in the text colour.
+            BasicText(
+                team.name,
+                style = if (team.isClub) text(20, 800, Club.Primary) else text(20, 600),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        if (logoFirst) { logo(); name() } else { name(); logo() }
+        if (logoFirst) { logoView(); name() } else { name(); logoView() }
+    }
+}
+
+/** Team logos fitted in a square of a given pixel size, kept so each one is shrunk only once. */
+private object TeamLogos {
+    private const val MAX = 200
+    private val cache = object : LinkedHashMap<Pair<ImageBitmap, Int>, ImageBitmap>(64, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Pair<ImageBitmap, Int>, ImageBitmap>) = size > MAX
+    }
+
+    fun fit(image: ImageBitmap, px: Int): ImageBitmap = synchronized(cache) {
+        cache.getOrPut(image to px) {
+            // The longer side becomes px: a wide logo gets a smaller height.
+            val height = if (image.width > image.height) maxOf(1, Math.round(px * image.height.toFloat() / image.width)) else px
+            Images.shrinkLogo(image.asAndroidBitmap(), height).asImageBitmap()
+        }
     }
 }
 

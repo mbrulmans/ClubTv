@@ -1,5 +1,6 @@
 package com.clubtv.signage.data
 
+import androidx.compose.ui.graphics.ImageBitmap
 import java.io.File
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -13,7 +14,14 @@ data class Announcement(val title: String, val start: LocalDate, val end: LocalD
     val lastDay: LocalDate get() = end ?: start
 }
 
-data class Team(val name: String, val color: Long, val initials: String, val isClub: Boolean)
+/** A team; without a [logo], its [initials] are shown on a disc of [color]. */
+data class Team(
+    val name: String,
+    val color: Long,
+    val initials: String,
+    val isClub: Boolean,
+    val logo: ImageBitmap? = null,
+)
 
 /** A match; [homeScore] and [awayScore] are set once it has been played. */
 data class Match(

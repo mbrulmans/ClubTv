@@ -23,7 +23,7 @@ This guide covers:
 8. [What the TV shows, and for how long](#8-what-the-tv-shows-and-for-how-long)
 9. [Troubleshooting](#9-troubleshooting)
 
-> **Version note.** Matches and results still show sample data.
+> **Version note.** Since version 0.4.0, matches and results come from hockey.be (outdoor and indoor).
 
 ---
 
@@ -93,7 +93,9 @@ Anyone holding the remote can open the settings, so keep the remote out of reach
 | Nom de cette TV | A name for this TV, e.g. "TV Bar". Shown at the top of the settings. |
 | Feuille centrale des sources | The link (or ID) of the central sources sheet (section 3). Required. |
 | Sections affichées | One line per screen (Prix du bar, Au menu, Prochains matchs, Résultats, Annonces, Photos, Nos partenaires). **OK** checks or unchecks the screen; **← →** change its duration in steps of 5 s, 1 s for Au menu (see section 8). At least one screen must stay checked. An unchecked screen keeps its duration, greyed out. |
+| Club sur hockey.be | The club whose matches and results are shown, written as on hockey.be (e.g. "Namur"). Case and accents do not matter. Empty: no matches or results. Default "Namur". |
 | Matchs et résultats : nombre de jours | How many days of matches (ahead) and results (back) to show. Default 6, from 1 to 30. |
+| Matchs et résultats : lignes par page | How many matches per page on "Prochains matchs" and "Résultats". Default 8, from 5 to 10. Fewer rows are larger (bigger logos and more space), but a long list takes more pages. |
 | Logos sponsors dans le coin | Shows the sponsor logos in the top-right corner, one every 8 seconds. |
 | Dépôt GitHub des mises à jour | Where the app looks for new versions, e.g. `mbrulmans/ClubTv`. Leave empty to turn updates off. |
 
@@ -328,8 +330,8 @@ all its pages once in each pass, so a long list stays longer. For photos it is t
 |---|---|---|---|---|
 | Prix du bar | The prices sheet, by category, in columns | per page | 10 s | 5–120 s |
 | Au menu | The meals available today, one shown large with its photo (section 6) | per meal shown large | 6 s | 3–60 s |
-| Prochains matchs | The club's matches for the coming days | per page of matches | 10 s | 5–120 s |
-| Résultats | The club's results for the past days | per page of results | 10 s | 5–120 s |
+| Prochains matchs | The club's matches not played yet, from today (today's matches stay until their score is in) | per page of matches | 10 s | 5–120 s |
+| Résultats | The club's matches with a score, today included | per page of results | 10 s | 5–120 s |
 | Annonces | Current and upcoming announcements (4 per page) | per page | 15 s | 5–120 s |
 | Photos | Event photos, in full screen, one every 8 s | total | 60 s | 10–600 s |
 | Nos partenaires | All the sponsor logos (6 per page) | per page | 5 s | 5–120 s |
@@ -341,6 +343,10 @@ all its pages once in each pass, so a long list stays longer. For photos it is t
 - **Top-left:** the club logo. **Top-right:** the sponsor logo rotation (when turned on).
 - **Bottom line:** a scrolling line with the announcements, or the latest results or next matches.
 - If the internet connection drops, the TV keeps showing the last content it received.
+- **Matches and results** come from hockey.be, outdoor and indoor together. A match moves from "Prochains matchs" to
+  "Résultats" as soon as its score is entered on hockey.be; the TV checks for scores from about 1 h 30 after the start,
+  every half hour, for 4 hours. A match never scored (cancelled, score not entered) disappears the next day. When
+  hockey.be cannot be read for a long time, the subtitle says how old the matches are ("données du 20 déc. 14:05").
 
 ### Result icons
 
@@ -351,15 +357,13 @@ list down, and the first one that applies decides the icon:
 | Result | Rule | Icon | Example |
 |---|---|---|---|
 | Big win | won by 5 goals or more | 🔥🔥🔥 | 7-1 |
-| Clean-sheet win | won without conceding a goal | 🧱 | 3-0 |
-| Win | won by 2 to 4 goals | 🏆 | 4-2 |
+| Clean-sheet win | won without conceding a goal | 💪 | 3-0 |
 | Narrow win | won by 1 goal | 😅 | 2-1 |
-| Draw | any draw, 0-0 included | 🤝 | 2-2, 0-0 |
-| Narrow loss | lost by 1 goal | 😬 | 1-2 |
-| Loss | lost by 2 goals or more | 💪 | 0-4 |
+| Narrow loss | lost by 1 goal | 😢 | 1-2 |
+| Any other result | win by 2 to 4 with a goal conceded, draw, loss by 2 or more | no icon | 4-2, 2-2, 0-4 |
 
 Because the list is checked from the top, a win by 5 or more always shows 🔥🔥🔥, even if the club conceded no goal
-(6-0 shows 🔥🔥🔥, not 🧱). A clean-sheet win by 1 to 4 goals shows 🧱 (1-0 and 4-0 both show 🧱).
+(6-0 shows 🔥🔥🔥, not 💪). A clean-sheet win by 1 to 4 goals shows 💪 (1-0 and 4-0 both show 💪).
 
 ---
 

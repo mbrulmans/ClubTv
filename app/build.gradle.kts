@@ -15,8 +15,8 @@ android {
         applicationId = "com.clubtv.signage"
         minSdk = 26
         targetSdk = 34
-        versionCode = 8
-        versionName = "0.3.0"
+        versionCode = 9
+        versionName = "0.4.0"
     }
 
     // Release signing (SPEC 11): the key and its passwords live outside the project, in ~/.clubtv/keystore.properties,
